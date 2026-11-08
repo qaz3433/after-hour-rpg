@@ -1,0 +1,45 @@
+/* Rainlight City / real movement RPG */
+.ov-world{width:100%;min-width:0}
+.ov-title{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:20px}
+.ov-title h2{margin:3px 0 7px;font-size:clamp(1.85rem,3vw,2.7rem)}
+.ov-title p{color:#b0bbc7;margin:0}
+.ov-eyebrow,.ov-target{font:700 10px/1.5 var(--mono);letter-spacing:.18em;color:#e6bb85}
+.ov-gold{color:#e5bc81}
+.ov-pill{white-space:nowrap;border:1px solid #866c4b;color:#e6bd8c;border-radius:30px;padding:7px 12px;font:700 10px var(--mono)}
+.ov-pill span{margin:0 5px}
+.ov-objective{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#1c2e40;border:1px solid #52606b;border-left:4px solid #e5bc81;padding:16px 18px;border-radius:12px;margin-bottom:15px}
+.ov-objective strong{display:block;font:600 1.2rem/1.4 var(--serif);margin:3px 0}
+.ov-objective small{display:block;color:#b5c1c9;font:12px/1.4 var(--sans)}
+.ov-case-btn{border:1px solid #e4bc85;color:#17263a;background:#e4bc85;padding:11px 14px;border-radius:9px;font:700 11px var(--mono);white-space:nowrap}
+.ov-stage{position:relative;overflow:hidden;border:2px solid #a6855e;border-radius:14px;box-shadow:0 22px 55px #06101b}
+.ov-stage canvas{width:100%;height:auto;display:block;image-rendering:pixelated;background:#233c3c;outline:none;touch-action:manipulation}
+.ov-corner{position:absolute;bottom:12px;left:13px;background:#132336d9;color:#e6c28e;letter-spacing:.15em;font:700 10px var(--mono);padding:7px 10px;border:1px solid #695946;border-radius:6px;pointer-events:none}
+.ov-corner span{font-size:8px;color:#d6a16f}
+.ov-near{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);border-radius:8px;background:#101e31e8;border:1px solid #a78760;padding:8px 13px;color:#f6e4c6;letter-spacing:.07em;white-space:nowrap;font:700 10px var(--mono);pointer-events:none;opacity:0;transition:opacity .2s;max-width:80%;text-overflow:ellipsis;overflow:hidden}
+.ov-near.ov-show{opacity:1}
+.ov-dialogue{position:absolute;bottom:18px;left:6%;right:6%;background:#152338f2;border:1px solid #e4be87;box-shadow:0 18px 30px #09101bee;border-radius:10px;padding:17px 20px;color:#f3e8d7}
+.ov-dialogue[hidden]{display:none}
+.ov-dialog-head{display:flex;align-items:center;gap:12px}
+.ov-dialog-head .ov-portrait{display:grid;place-items:center;width:48px;height:48px;border:1px solid #a18462;border-radius:8px;background:#31445a;color:#f4cb87;font-size:25px}
+.ov-dialog-head div{flex:1}
+.ov-dialog-head small{display:block;font:700 9px var(--mono);color:#e2b77e;letter-spacing:.15em;margin-bottom:3px}
+.ov-dialog-head strong{display:block;font:600 22px var(--serif)}
+.ov-dialog-head button{background:none;border:0;color:#ead9c3;font-size:19px}
+.ov-dialogue p{font-size:14px;line-height:1.55;color:#d9d9db;margin:15px 0}
+.ov-dialog-actions{display:flex;gap:9px;flex-wrap:wrap}
+.ov-dialog-actions button{padding:9px 13px;background:#e9be85;color:#182338;font:700 10px var(--mono);border:0;border-radius:7px}
+.ov-dialog-actions button+button{background:transparent;color:#d4c6b2;border:1px solid #5c7181}
+.ov-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:15px}
+.ov-instructions{color:#bdc7ce;font:12px/1.9 var(--mono)}
+.ov-instructions b{color:#efc58f}
+.ov-instructions span{padding:0 8px;color:#8293a4}
+.ov-instructions small{font:11px/1.5 var(--sans);color:#94a8b2}
+.ov-pad{display:grid;justify-items:center;gap:5px;user-select:none;touch-action:none}
+.ov-pad>div{display:flex;gap:5px;align-items:center}
+.ov-pad button{width:38px;height:35px;border:1px solid #8a765e;border-radius:7px;color:#f6d6a5;background:#233549;font:bold 14px var(--mono);touch-action:none}
+.ov-pad button.holding,.ov-pad button:active{background:#e8be85;color:#18283b}
+.ov-pad .ov-talk{width:53px;font-size:10px;background:#ddaf75;color:#172537}
+.ov-locations{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:17px;font:10px/1.7 var(--mono);color:#b2c0c5}
+.ov-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.ov-private{margin-top:12px;font:11px/1.5 var(--sans);color:#8397a3}
+@media(max-width:680px){.ov-title{align-items:flex-start}.ov-title h2{font-size:1.85rem}.ov-pill{display:none}.ov-objective{flex-direction:column;align-items:flex-start}.ov-case-btn{width:100%}.ov-dialogue{left:2%;right:2%;bottom:3px;padding:12px}.ov-dialogue p{margin:9px 0}.ov-dialog-head .ov-portrait{width:35px;height:35px;font-size:20px}.ov-dialog-head strong{font-size:17px}.ov-dialog-actions button{font-size:9px;padding:8px}.ov-bottom{align-items:flex-start}.ov-instructions{font-size:10px}.ov-instructions small{display:block}.ov-pad button{width:39px;height:36px}.ov-corner{display:none}.ov-near{bottom:8px;font-size:8px;padding:5px 7px}.ov-locations{font-size:9px}}
