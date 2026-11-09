@@ -2,8 +2,8 @@
 (() => {
 'use strict';
 const T=40, CW=36, CH=25, W=CW*T, H=CH*T, VIEW_W=860, VIEW_H=520;
-const storageKey=a=>'afterhours_world_v1_'+a;
-const START={x:18*T,y:13*T};
+const storageKey=a=>'afterhours_world_v2_'+a;
+const START={x:18*T,y:16.4*T};
 const STAGES={
  prologue:{label:'The missing invitation',hint:'Find the Nightjar and talk to the owl detective.',target:'nightjar'},
  mind:{label:'Act I · Read between the lines',hint:'Visit the Nightjar to begin the personality questions.',target:'nightjar'},
@@ -37,7 +37,9 @@ const make=(tag,cls,txt)=>{let el=document.createElement(tag);if(cls)el.classNam
 const path=(x,y)=> ((x>=14&&x<=21)||(y>=11&&y<=15)||(y>=9&&y<=10&&((x>=6&&x<=9)||(x>=25&&x<=29)))||(y>=16&&y<=18&&((x>=6&&x<=9)||(x>=26&&x<=30)))||(y>=16&&y<=18&&x>=14&&x<=21));
 function safe(x,y){
  if(x<18||y<24||x>W-18||y>H-25)return false;
- return !blocks.some(b=>x>b.x-8&&x<b.x+b.w+8&&y>b.y-10&&y<b.y+b.h+8);
+ if(blocks.some(b=>x>b.x-8&&x<b.x+b.w+8&&y>b.y-10&&y<b.y+b.h+8))return false;
+ if(x>16*T-10&&x<19*T+10&&y>12*T-10&&y<15*T+12)return false;
+ return true;
 }
 function remember(){
  try{localStorage.setItem(storageKey(app.actor),JSON.stringify({x:Math.round(pos.x),y:Math.round(pos.y)}))}catch{}
@@ -49,7 +51,14 @@ function mount(element,current){
  let saved=null;try{saved=JSON.parse(localStorage.getItem(storageKey(app.actor))||'null')}catch{}
  pos={x:Number(saved?.x)||START.x,y:Number(saved?.y)||START.y};
  if(!safe(pos.x,pos.y))pos={...START};
- root.innerHTML='<section class="ov-world"><div class="ov-title"><div><span class="ov-eyebrow">AFTER HOURS / RAINLIGHT CITY</span><h2>Explore the city<span class="ov-gold">.</span></h2><p>A walkable mystery. Two detectives, one missing invitation.</p></div><div class="ov-pill">11:47 PM <span>✦</span> MOONLIT</div></div><div class="ov-objective"><div><span class="ov-target">CURRENT LEAD</span><strong id="ov-quest-title"></strong><small id="ov-quest-hint"></small></div><button type="button" class="ov-case-btn" data-ov-nav="case">OPEN CASE FILE ↗</button></div><div class="ov-stage"><canvas id="ov-canvas" width="860" height="520" tabindex="0" aria-label="Move the detective through the city with arrow keys or WASD. Approach a person and press E to interact."></canvas><div class="ov-corner">RAINLIGHT <span>●</span> CITY</div><div class="ov-near" id="ov-near" aria-live="polite"></div><div class="ov-dialogue" id="ov-dialogue" role="dialog" aria-label="Character dialogue" hidden></div></div><div class="ov-bottom"><div class="ov-instructions"><b>MOVE</b> WASD / ARROWS <span>·</span> <b>TALK</b> E / SPACE <span>·</span> <b>ESC</b> Close <br><small>Your walking position saves in this browser. Shared quests remain in the case file.</small></div><div class="ov-pad" aria-label="Touch movement controls"><button type="button" data-ov-dir="up" aria-label="Up">▲</button><div><button type="button" data-ov-dir="left" aria-label="Left">◀</button><button type="button" class="ov-talk" data-ov-interact aria-label="Talk to nearby character">TALK</button><button type="button" data-ov-dir="right" aria-label="Right">▶</button></div><button type="button" data-ov-dir="down" aria-label="Down">▼</button></div></div><div class="ov-locations"><span><i class="ov-dot" style="background:#edbe85"></i> Nightjar Café</span><span><i class="ov-dot" style="background:#db9ea9"></i> Lantern Market</span><span><i class="ov-dot" style="background:#a4cad6"></i> Signal Station</span><span><i class="ov-dot" style="background:#d5c78c"></i> Token House</span></div><div class="ov-private">In online mode, mission progress is shared, but live character positions are not yet synchronized.</div></section>';
+ root.innerHTML='<div class="cozy-world">'
+ +'<header class="cozy-game-top"><div class="cozy-game-logo">After Hours<span>.</span><small>JILL & MARTA’S LITTLE MYSTERY</small></div>'
+ +'<nav class="cozy-game-buttons" aria-label="Game menu"><button class="cozy-icon-btn" data-ov-nav="case">☷ Case</button><button class="cozy-icon-btn" data-ov-nav="notes">✎ Notes</button><button class="cozy-icon-btn primary" data-ov-nav="shop">🎟 Rewards</button><button class="cozy-icon-btn" data-ov-settings aria-label="Settings">⚙</button></nav></header>'
+ +'<div class="cozy-stage"><canvas id="ov-canvas" width="860" height="520" tabindex="0" aria-label="Move through Rainlight City using WASD or arrows. Press E to speak to a person."></canvas>'
+ +'<div class="cozy-quest"><small>✦ CHAPTER 01 · CURRENT CLUE</small><strong id="ov-quest-title"></strong><span id="ov-quest-hint"></span></div>'
+ +'<div class="cozy-compass" aria-hidden="true">☾</div><div id="ov-near" class="cozy-tip" aria-live="polite"></div><div id="ov-dialogue" class="cozy-dialogue" role="dialog" aria-label="NPC dialogue" hidden></div></div>'
+ +'<footer class="cozy-foot"><div class="cozy-foot-help"><b>W A S D</b> or <b>↑ ← ↓ →</b> move &nbsp;·&nbsp; <b>E</b> talk<small>Your progress saves automatically ♡</small></div><div class="cozy-pad" aria-label="Touch movement controls"><button type="button" data-ov-dir="up" aria-label="Up">▲</button><div><button type="button" data-ov-dir="left" aria-label="Left">◀</button><button type="button" class="cozy-talk" data-ov-interact aria-label="Talk">TALK</button><button type="button" data-ov-dir="right" aria-label="Right">▶</button></div><button type="button" data-ov-dir="down" aria-label="Down">▼</button></div></footer></div>';
+
  canvas=root.querySelector('#ov-canvas');ctx=canvas.getContext('2d',{alpha:false});
  if(!ctx){root.textContent='This browser does not support the 2D canvas needed for the walking map.';return;}
  updateObjective();
@@ -78,7 +87,7 @@ function updateObjective(){
  if(t)t.textContent=q.label;if(h)h.textContent=q.hint;
 }
 function onKeyDown(e){
- if(!alive||document.querySelector('.modal-backdrop'))return;
+ if(!alive||document.querySelector('.modal-backdrop,.cozy-page-overlay'))return;
  if(e.target.matches('input,textarea,select')||e.target.isContentEditable)return;
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e',' ','escape'].includes(k))e.preventDefault();
@@ -93,7 +102,7 @@ function onPointerUp(e){let b=e.target.closest('[data-ov-dir]');if(!b)return;tou
 function onClick(e){
  const nav=e.target.closest('[data-ov-nav]');if(nav){app.onOpen(nav.dataset.ovNav);return;}
  if(e.target.closest('[data-ov-interact]')){interact();return;}
- if(e.target.closest('[data-ov-close]')){closeDialogue()}
+ if(e.target.closest('[data-ov-close]')){closeDialogue();return;}if(e.target.closest('[data-ov-settings]')){app.onSettings?.();return;}
 }
 function onMapClick(e){
  if(!alive||dialogue)return;
@@ -104,12 +113,12 @@ function onMapClick(e){
 }
 function closest(){return spots.filter(s=>dist(s,pos)<92).sort((a,b)=>dist(a,pos)-dist(b,pos))[0]||null}
 function interact(){if(dialogue){closeDialogue();return;}let s=closest();if(s)openDialogue(s);else whisper('Walk closer to a glowing character, then press E.')}
-function whisper(msg){let el=root?.querySelector('#ov-near');if(!el)return;el.textContent=msg;el.classList.add('ov-show');setTimeout(()=>{if(alive&&!dialogue)updateNear()},2300)}
+function whisper(msg){let el=root?.querySelector('#ov-near');if(!el)return;el.textContent=msg;el.classList.add('visible');setTimeout(()=>{if(alive&&!dialogue)updateNear()},2300)}
 function updateNear(){
  let el=root?.querySelector('#ov-near');if(!el||dialogue)return;
  near=closest();
  el.textContent=near?'[ E ]  TALK TO '+near.person.toUpperCase():'Follow the lantern-lit roads. Find clues around town.';
- el.classList.toggle('ov-show',!!near);
+ el.classList.toggle('visible',!!near);
 }
 function closeDialogue(){dialogue=null;let el=root?.querySelector('#ov-dialogue');if(el){el.hidden=true;el.innerHTML=''}updateNear();canvas?.focus({preventScroll:true})}
 function openDialogue(s){
@@ -124,7 +133,7 @@ function openDialogue(s){
  else if(s.id==='notes'||s.id==='phone'){speech='Send a theory, a joke, or a useful clue to your partner. Your field notes follow the shared case.';cta='OPEN FIELD NOTES'}
  let canGo= s.id==='rewards' ? app.state.stage==='finale' : s.kind==='notes'||target||(s.id==='nightjar'&&app.state.stage==='prologue');
  if(!canGo){speech+=' Your next clue is elsewhere: '+q.hint;cta='SEE CURRENT LEAD';action='case'}
- el.innerHTML='<div class="ov-dialog-head"><span class="ov-portrait">'+s.symbol+'</span><div><small>'+s.name.toUpperCase()+'</small><strong>'+s.person+'</strong></div><button type="button" data-ov-close aria-label="Close conversation">✕</button></div><p>'+speech+'</p><div class="ov-dialog-actions"><button type="button" data-ov-nav="'+action+'">'+cta+' ↗</button><button type="button" data-ov-close>Keep exploring</button></div>';
+ el.innerHTML='<div class="cozy-dialogue-top"><span class="cozy-npc-face">'+s.symbol+'</span><div><small>'+s.name.toUpperCase()+'</small><strong>'+s.person+'</strong></div><button class="cozy-close" type="button" data-ov-close aria-label="Close">×</button></div><p>'+speech+'</p><div class="cozy-dialogue-actions"><button type="button" data-ov-nav="'+action+'">'+cta+' ↗</button><button type="button" data-ov-close>Keep exploring</button></div>';
  el.hidden=false;
 }
 function camera(){return {x:clamp(pos.x-VIEW_W/2,0,W-VIEW_W),y:clamp(pos.y-VIEW_H/2,0,H-VIEW_H)}}
@@ -132,7 +141,7 @@ function tick(time){
  if(!alive)return;
  const dt=Math.min(.06,(time-last)/1000||.016);last=time;
  let dx=0,dy=0;
- if(!dialogue&&!document.querySelector('.modal-backdrop')){
+ if(!dialogue&&!document.querySelector('.modal-backdrop,.cozy-page-overlay')){
  if(keys.has('a')||keys.has('arrowleft')||touches.has('left'))dx--;
  if(keys.has('d')||keys.has('arrowright')||touches.has('right'))dx++;
  if(keys.has('w')||keys.has('arrowup')||touches.has('up'))dy--;

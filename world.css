@@ -88,3 +88,12 @@ body{background:#172932}
 .cozy-landing-footer{border-top:1px solid #5463726b;padding:16px clamp(20px,5vw,75px);display:flex;justify-content:space-between;gap:15px;color:#9eb6bb;font-size:11px}
 @media(max-width:760px){.cozy-world{padding:7px}.cozy-stage{border-width:3px;border-radius:16px;min-height:250px}.cozy-stage canvas{min-height:300px;max-height:none;aspect-ratio:3/4;object-fit:cover}.cozy-game-top{padding:6px 6px 2px}.cozy-game-logo{font-size:20px}.cozy-game-logo small{font-size:8px}.cozy-game-buttons{gap:5px}.cozy-icon-btn{padding:7px 10px;font-size:11px}.cozy-quest{left:9px;top:10px;max-width:74%;padding:10px 12px}.cozy-quest strong{font-size:16px}.cozy-quest span{font-size:10px}.cozy-compass{right:8px;top:11px;width:37px;height:37px;font-size:20px}.cozy-dialogue{bottom:7px;padding:13px 14px;width:96%}.cozy-dialogue-top strong{font-size:19px}.cozy-dialogue p{font-size:12px}.cozy-foot-help small{font-size:10px}.cozy-landing-content{display:flex;flex-direction:column;padding:5px 0 30px;width:94%}.cozy-landing-copy{padding:15px}.cozy-landing h1{font-size:clamp(43px,10vw,70px)}.cozy-landing-scenery{width:100%;height:370px;flex:none}.cozy-header-label{display:none}.cozy-landing-footer{flex-direction:column;gap:5px}.cozy-reading{padding:12px 13px 45px}}
 @media(min-width:761px){.cozy-pad{display:none}}
+
+/* Gameplay overlays replace the old side panels */
+.cozy-page-overlay{position:fixed;inset:0;z-index:100;background:#152736c9;backdrop-filter:blur(8px);overflow:auto;padding:14px 15px 40px}
+.cozy-page-wrap{max-width:975px;margin:auto;background:#203645f5;border:1px solid #83939c;border-radius:23px;box-shadow:0 20px 80px #0f1d29;padding:20px}
+.cozy-page-overlay .cozy-reading-head{margin:0 0 24px}
+.cozy-page-overlay .cozy-reading-page{max-width:860px}
+.cozy-page-overlay .cozy-reading-title{font-size:clamp(30px,4vw,50px)}
+.cozy-stage canvas{height:auto;max-height:none;min-height:0;aspect-ratio:860/520;object-fit:contain}
+@media(max-width:760px){.cozy-stage canvas{min-height:0;max-height:none;aspect-ratio:860/520;object-fit:contain}.cozy-world{padding:5px}.cozy-game-top{flex-wrap:wrap;min-height:40px}.cozy-game-logo small{display:none}.cozy-game-buttons{gap:3px}.cozy-icon-btn{padding:7px;font-size:10px}.cozy-quest{padding:8px 10px;left:8px;top:8px}.cozy-quest strong{font-size:15px}.cozy-quest span{font-size:10px}.cozy-compass{display:none}.cozy-foot-help{font-size:10px}.cozy-foot-help small{font-size:9px}.cozy-page-wrap{padding:11px}.cozy-page-overlay{padding:8px}}

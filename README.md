@@ -69,3 +69,7 @@ No bundler, framework or API key is needed for local gameplay. Google Fonts are 
 Begin or resume a case to enter the **walkable city overworld**. Move with **WASD** or **arrow keys**, and press **E** / **Space** near glowing NPCs to talk. On touchscreens use the D-pad and **TALK** button. The city includes the Nightjar, Lantern Market, Signal Station, Token House, and field-note locations. NPC interactions open the existing shared chapter quests or reward shop.
 
 Walking coordinates are stored **per detective in this browser only**, not synced across devices. Supabase still synchronizes the *shared investigations, puzzle answers, coins, and vouchers*; this version is not a real-time multiplayer movement engine. When editing the site in future, preserve `world.js` / `world.css` and the `world` integration in `game.js`.
+
+## Cozy Mystery v2
+
+The walking map is the primary full-width screen. Case, notes and rewards are lightweight in-game overlays rather than dashboard panels. Keyboard WASD/arrows and touch controls are supported. Character locations currently remain local to each player's browser; shared case progress still uses Supabase.
