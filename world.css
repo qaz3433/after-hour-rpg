@@ -97,3 +97,6 @@ body{background:#172932}
 .cozy-page-overlay .cozy-reading-title{font-size:clamp(30px,4vw,50px)}
 .cozy-stage canvas{height:auto;max-height:none;min-height:0;aspect-ratio:860/520;object-fit:contain}
 @media(max-width:760px){.cozy-stage canvas{min-height:0;max-height:none;aspect-ratio:860/520;object-fit:contain}.cozy-world{padding:5px}.cozy-game-top{flex-wrap:wrap;min-height:40px}.cozy-game-logo small{display:none}.cozy-game-buttons{gap:3px}.cozy-icon-btn{padding:7px;font-size:10px}.cozy-quest{padding:8px 10px;left:8px;top:8px}.cozy-quest strong{font-size:15px}.cozy-quest span{font-size:10px}.cozy-compass{display:none}.cozy-foot-help{font-size:10px}.cozy-foot-help small{font-size:9px}.cozy-page-wrap{padding:11px}.cozy-page-overlay{padding:8px}}
+
+/* Match the tall mobile game viewport to the touch-focused canvas. */
+@media (max-width:699px){.cozy-stage canvas{aspect-ratio:500/650!important;object-fit:fill!important}.cozy-pad button{width:44px;height:43px}.cozy-tip{font-size:10px;padding:8px 10px}.cozy-dialogue{padding:11px 13px}.cozy-foot-help{font-size:10px}}
