@@ -1,45 +1,90 @@
-/* Rainlight City / real movement RPG */
-.ov-world{width:100%;min-width:0}
-.ov-title{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:20px}
-.ov-title h2{margin:3px 0 7px;font-size:clamp(1.85rem,3vw,2.7rem)}
-.ov-title p{color:#b0bbc7;margin:0}
-.ov-eyebrow,.ov-target{font:700 10px/1.5 var(--mono);letter-spacing:.18em;color:#e6bb85}
-.ov-gold{color:#e5bc81}
-.ov-pill{white-space:nowrap;border:1px solid #866c4b;color:#e6bd8c;border-radius:30px;padding:7px 12px;font:700 10px var(--mono)}
-.ov-pill span{margin:0 5px}
-.ov-objective{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#1c2e40;border:1px solid #52606b;border-left:4px solid #e5bc81;padding:16px 18px;border-radius:12px;margin-bottom:15px}
-.ov-objective strong{display:block;font:600 1.2rem/1.4 var(--serif);margin:3px 0}
-.ov-objective small{display:block;color:#b5c1c9;font:12px/1.4 var(--sans)}
-.ov-case-btn{border:1px solid #e4bc85;color:#17263a;background:#e4bc85;padding:11px 14px;border-radius:9px;font:700 11px var(--mono);white-space:nowrap}
-.ov-stage{position:relative;overflow:hidden;border:2px solid #a6855e;border-radius:14px;box-shadow:0 22px 55px #06101b}
-.ov-stage canvas{width:100%;height:auto;display:block;image-rendering:pixelated;background:#233c3c;outline:none;touch-action:manipulation}
-.ov-corner{position:absolute;bottom:12px;left:13px;background:#132336d9;color:#e6c28e;letter-spacing:.15em;font:700 10px var(--mono);padding:7px 10px;border:1px solid #695946;border-radius:6px;pointer-events:none}
-.ov-corner span{font-size:8px;color:#d6a16f}
-.ov-near{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);border-radius:8px;background:#101e31e8;border:1px solid #a78760;padding:8px 13px;color:#f6e4c6;letter-spacing:.07em;white-space:nowrap;font:700 10px var(--mono);pointer-events:none;opacity:0;transition:opacity .2s;max-width:80%;text-overflow:ellipsis;overflow:hidden}
-.ov-near.ov-show{opacity:1}
-.ov-dialogue{position:absolute;bottom:18px;left:6%;right:6%;background:#152338f2;border:1px solid #e4be87;box-shadow:0 18px 30px #09101bee;border-radius:10px;padding:17px 20px;color:#f3e8d7}
-.ov-dialogue[hidden]{display:none}
-.ov-dialog-head{display:flex;align-items:center;gap:12px}
-.ov-dialog-head .ov-portrait{display:grid;place-items:center;width:48px;height:48px;border:1px solid #a18462;border-radius:8px;background:#31445a;color:#f4cb87;font-size:25px}
-.ov-dialog-head div{flex:1}
-.ov-dialog-head small{display:block;font:700 9px var(--mono);color:#e2b77e;letter-spacing:.15em;margin-bottom:3px}
-.ov-dialog-head strong{display:block;font:600 22px var(--serif)}
-.ov-dialog-head button{background:none;border:0;color:#ead9c3;font-size:19px}
-.ov-dialogue p{font-size:14px;line-height:1.55;color:#d9d9db;margin:15px 0}
-.ov-dialog-actions{display:flex;gap:9px;flex-wrap:wrap}
-.ov-dialog-actions button{padding:9px 13px;background:#e9be85;color:#182338;font:700 10px var(--mono);border:0;border-radius:7px}
-.ov-dialog-actions button+button{background:transparent;color:#d4c6b2;border:1px solid #5c7181}
-.ov-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:15px}
-.ov-instructions{color:#bdc7ce;font:12px/1.9 var(--mono)}
-.ov-instructions b{color:#efc58f}
-.ov-instructions span{padding:0 8px;color:#8293a4}
-.ov-instructions small{font:11px/1.5 var(--sans);color:#94a8b2}
-.ov-pad{display:grid;justify-items:center;gap:5px;user-select:none;touch-action:none}
-.ov-pad>div{display:flex;gap:5px;align-items:center}
-.ov-pad button{width:38px;height:35px;border:1px solid #8a765e;border-radius:7px;color:#f6d6a5;background:#233549;font:bold 14px var(--mono);touch-action:none}
-.ov-pad button.holding,.ov-pad button:active{background:#e8be85;color:#18283b}
-.ov-pad .ov-talk{width:53px;font-size:10px;background:#ddaf75;color:#172537}
-.ov-locations{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:17px;font:10px/1.7 var(--mono);color:#b2c0c5}
-.ov-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
-.ov-private{margin-top:12px;font:11px/1.5 var(--sans);color:#8397a3}
-@media(max-width:680px){.ov-title{align-items:flex-start}.ov-title h2{font-size:1.85rem}.ov-pill{display:none}.ov-objective{flex-direction:column;align-items:flex-start}.ov-case-btn{width:100%}.ov-dialogue{left:2%;right:2%;bottom:3px;padding:12px}.ov-dialogue p{margin:9px 0}.ov-dialog-head .ov-portrait{width:35px;height:35px;font-size:20px}.ov-dialog-head strong{font-size:17px}.ov-dialog-actions button{font-size:9px;padding:8px}.ov-bottom{align-items:flex-start}.ov-instructions{font-size:10px}.ov-instructions small{display:block}.ov-pad button{width:39px;height:36px}.ov-corner{display:none}.ov-near{bottom:8px;font-size:8px;padding:5px 7px}.ov-locations{font-size:9px}}
+/* v2 / Cozy Mystery RPG — the map IS the interface */
+:root{--bg:#1b2a33;--gold:#efc68e;--muted:#bdcbd0}
+body{background:#172932}
+.grain{opacity:.025}
+.cozy-shell{min-height:100vh;overflow:hidden;background:radial-gradient(circle at 50% 0%,#3b5060,#1b2939 70%);padding:0}
+.cozy-shell.cozy-walking{display:flex;flex-direction:column}
+.cozy-world{width:100%;min-height:100vh;max-width:1440px;margin:auto;display:flex;flex-direction:column;gap:0;padding:14px clamp(12px,2vw,30px) 14px}
+.cozy-game-top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 12px;min-height:44px}
+.cozy-game-logo{font-family:var(--serif);font-size:clamp(20px,2vw,26px);font-weight:700;color:#fff6e6;letter-spacing:-.03em}
+.cozy-game-logo span{color:#f5cc95}
+.cozy-game-logo small{display:block;font:700 9px/1.4 var(--sans);letter-spacing:.18em;color:#b8c6c8}
+.cozy-game-buttons{display:flex;align-items:center;gap:8px}
+.cozy-icon-btn{border:1px solid #66788280;background:#2b4054dd;color:#ffeed8;border-radius:99px;padding:9px 15px;font:700 12px var(--sans);white-space:nowrap}
+.cozy-icon-btn:hover{background:#42566b}
+.cozy-icon-btn.primary{background:#f0d0a2;color:#26384b;border-color:#f0d0a2}
+.cozy-stage{position:relative;flex:1;min-height:400px;overflow:hidden;border:5px solid #ecdbbf;border-radius:23px;box-shadow:0 20px 68px #0b1b299e,0 0 0 1px #435563}
+.cozy-stage canvas{width:100%;height:100%;min-height:400px;max-height:calc(100vh - 120px);aspect-ratio:980/570;object-fit:cover;display:block;background:#627e7b;outline:none;touch-action:manipulation}
+.cozy-quest{position:absolute;left:19px;top:18px;max-width:min(380px,62%);padding:12px 16px 14px;background:#fffaeaeF;color:#2b414a;border-radius:17px;box-shadow:0 5px 0 #49647848,0 14px 25px #18313b24;border:2px solid #fff5e3}
+.cozy-quest small{display:block;color:#af745c;font:700 9px var(--sans);letter-spacing:.13em}
+.cozy-quest strong{display:block;font:700 20px/1.25 var(--serif);padding:2px 0;color:#36465a}
+.cozy-quest span{font:500 12px/1.35 var(--sans);display:block;color:#61717a}
+.cozy-compass{position:absolute;right:18px;top:18px;background:#fff9e7df;border-radius:50%;width:53px;height:53px;display:grid;place-items:center;font:26px var(--serif);border:3px solid #f4e7d0;box-shadow:0 6px 18px #1d2c385c;color:#975d62}
+.cozy-tip{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);background:#fffaf0f2;color:#2f4350;padding:10px 15px;border-radius:99px;white-space:nowrap;font:700 12px var(--sans);box-shadow:0 6px 20px #18313b65;transition:opacity .2s;pointer-events:none;opacity:0}
+.cozy-tip.visible{opacity:1}
+.cozy-dialogue{position:absolute;bottom:16px;left:50%;width:min(610px,90%);transform:translateX(-50%);background:#fff9e8;color:#344553;border:3px solid #f5dcb3;border-radius:22px;box-shadow:0 20px 45px #172b3fd9;padding:19px 21px}
+.cozy-dialogue[hidden]{display:none}
+.cozy-dialogue-top{display:flex;align-items:center;gap:13px}
+.cozy-npc-face{display:grid;place-items:center;width:56px;height:56px;border:2px solid #dcb990;background:#f3dbbb;border-radius:19px;font-size:31px}
+.cozy-dialogue-top div{flex:1;min-width:0}
+.cozy-dialogue-top small{display:block;font:800 10px var(--sans);color:#ba796a;letter-spacing:.13em}
+.cozy-dialogue-top strong{font:700 24px var(--serif);color:#35475a}
+.cozy-dialogue button{cursor:pointer}
+.cozy-close{border:0;background:transparent;color:#728087;font-size:22px}
+.cozy-dialogue p{line-height:1.5;font-size:14px;margin:11px 0 15px;color:#4e6470}
+.cozy-dialogue-actions{display:flex;gap:10px;flex-wrap:wrap}
+.cozy-dialogue-actions button{border:0;border-radius:13px;padding:11px 16px;background:#dc9d82;color:#2d3442;font:700 12px var(--sans)}
+.cozy-dialogue-actions button+button{background:#e8e8dc;color:#495966}
+.cozy-foot{display:flex;align-items:center;justify-content:space-between;padding:13px 6px 0;gap:12px}
+.cozy-foot-help{font:600 11px var(--sans);letter-spacing:.02em;color:#e8dfc7}
+.cozy-foot-help b{display:inline-grid;place-items:center;padding:4px 6px;border:1px solid #a6a5a3;border-radius:7px;color:#fff1dc;background:#3a5060;margin:0 2px}
+.cozy-foot-help small{display:block;color:#a2b5b6;margin-top:4px}
+.cozy-pad{display:grid;justify-items:center;gap:4px;user-select:none;touch-action:none}
+.cozy-pad>div{display:flex;align-items:center;gap:5px}
+.cozy-pad button{width:40px;height:36px;border-radius:11px;border:1px solid #86959b;background:#3b5365;color:#faf1dd;font:bold 15px var(--sans);touch-action:none}
+.cozy-pad button.holding{background:#edc594;color:#294256}
+.cozy-pad button.cozy-talk{width:56px;background:#f3d9aa;color:#2a4255;font-size:11px}
+.cozy-reading{background:linear-gradient(130deg,#243745,#142637);padding:14px 20px 50px;min-height:100vh}
+.cozy-reading-head{max-width:920px;margin:0 auto 30px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#e7ccaa;font:700 11px var(--sans);letter-spacing:.18em}
+.cozy-back,.cozy-settings{color:#f4e8d3;background:#34495a;border:1px solid #607084;border-radius:99px;padding:10px 16px;cursor:pointer;font-weight:700}
+.cozy-reading-page{max-width:920px;margin:auto}
+.cozy-reading-kicker{font:700 11px var(--sans);letter-spacing:.17em;color:#efc48d;margin-bottom:9px}
+.cozy-reading-title{margin:0 0 24px;color:#fff5e3}
+.cozy-reading-page .case-scene{max-height:300px}
+.cozy-reading-page .text-card{border-radius:18px}
+.cozy-reading-page .chapter-pre{padding-top:0}
+.cozy-landing{min-height:100vh;background:linear-gradient(160deg,#2b4553 0%,#283d4d 40%,#152735 100%);color:#f8ebd7;display:flex;flex-direction:column}
+.cozy-landing-header{padding:23px clamp(20px,5vw,75px);display:flex;gap:12px;align-items:center;font:700 24px var(--serif)}
+.cozy-brand-icon{color:#f8cd91;font-size:27px}
+.cozy-title-dot{color:#f3bd8a}
+.cozy-header-label{margin-left:auto;font:700 10px var(--sans);letter-spacing:.18em;color:#aebfc4}
+.cozy-landing-content{width:min(1400px,95%);margin:auto;display:grid;grid-template-columns:.95fr 1.05fr;gap:25px;align-items:center;flex:1;padding:25px 0 50px}
+.cozy-landing-copy{padding:20px 20px 30px clamp(20px,4vw,60px)}
+.cozy-kicker{font:700 12px var(--sans);letter-spacing:.2em;color:#eec08f}
+.cozy-landing h1{font-size:clamp(50px,6vw,94px);line-height:1.06;letter-spacing:-.06em;margin:22px 0 24px}
+.cozy-landing h1 em{color:#f1cf9f;font-style:normal}
+.cozy-landing-copy p{font:500 17px/1.75 var(--sans);color:#becbd0;max-width:490px}
+.cozy-landing-buttons{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.cozy-main-button,.cozy-alt-button{border-radius:17px;padding:15px 19px;border:0;font:700 14px var(--sans);cursor:pointer}
+.cozy-main-button{background:#f6cf99;color:#233b47;box-shadow:0 6px 0 #bf936b}
+.cozy-main-button span{margin-left:15px}
+.cozy-alt-button{color:#f8e7d0;background:#445d6b;border:1px solid #85949c}
+.cozy-landing-copy p.cozy-tiny{font-size:12px;color:#98aeb7;margin-top:20px}
+.cozy-landing-scenery{height:clamp(350px,42vw,560px);position:relative;overflow:hidden;border-radius:38px;background:linear-gradient(180deg,#223b5c,#6d708b 57%,#b5878f 88%,#c0a4a0);box-shadow:0 20px 70px #0d1d2b}
+.cozy-moon{position:absolute;right:15%;top:12%;width:90px;height:90px;border-radius:50%;background:#f8e7c5;box-shadow:0 0 0 14px #f7e5c51c,0 0 60px #fee5b583}
+.cozy-stars{color:#fce6b9;font-size:20px;letter-spacing:30px;position:absolute;top:17%;left:7%;width:80%}
+.cozy-hills{position:absolute;bottom:13%;left:-9%;width:120%;height:50%;background:#334f61;clip-path:polygon(0 52%,14% 39%,30% 62%,48% 28%,65% 48%,79% 18%,100% 53%,100% 100%,0 100%);opacity:.74}
+.cozy-house{position:absolute;bottom:10%;left:17%;width:60%;height:54%;background:linear-gradient(90deg,#8c5963,#c3887f 45%,#785164);border:9px solid #63465d;box-shadow:14px 14px #19283d80;border-radius:14px 14px 0 0}
+.cozy-roof{position:absolute;top:-19%;left:-8%;width:116%;height:30%;background:#6a485f;clip-path:polygon(5% 100%,20% 0,80% 0,96% 100%);border-bottom:10px solid #e1ac83}
+.cozy-house-name{text-align:center;color:#f9ddb2;font:700 clamp(17px,2.1vw,28px) var(--serif);letter-spacing:.08em;margin:19px 0 11px}
+.cozy-house-name span{color:#e0a793}
+.cozy-windows{display:flex;gap:7%;justify-content:space-evenly;padding:0 6%}
+.cozy-windows i{width:21%;height:95px;border:9px solid #67465c;border-radius:45px 45px 4px 4px;background:linear-gradient(#f9d5a0,#d38f85);box-shadow:0 0 22px #f8d39a8c}
+.cozy-door{position:absolute;bottom:0;left:43%;height:38%;width:14%;border:8px solid #4c4056;background:#ab8181;border-radius:17px 17px 0 0}
+.cozy-lamp{position:absolute;bottom:15%;right:12%;width:30px;height:145px;border-left:8px solid #3b4d56;font-size:54px;color:#ffe2ac;text-shadow:0 0 20px #ffe2ad}
+.cozy-flowers{position:absolute;bottom:5%;left:10%;color:#f0acb5;font-size:30px;letter-spacing:10px}
+.cozy-ground{position:absolute;bottom:0;width:100%;height:12%;background:#c8ae9e;opacity:.6}
+.cozy-landing-note{position:absolute;right:3%;bottom:4%;transform:rotate(4deg);background:#fff8e6;color:#555766;padding:13px 18px;border-radius:6px;font:700 10px/1.8 var(--sans);letter-spacing:.08em;box-shadow:0 7px 16px #1d2d3655}
+.cozy-landing-footer{border-top:1px solid #5463726b;padding:16px clamp(20px,5vw,75px);display:flex;justify-content:space-between;gap:15px;color:#9eb6bb;font-size:11px}
+@media(max-width:760px){.cozy-world{padding:7px}.cozy-stage{border-width:3px;border-radius:16px;min-height:250px}.cozy-stage canvas{min-height:300px;max-height:none;aspect-ratio:3/4;object-fit:cover}.cozy-game-top{padding:6px 6px 2px}.cozy-game-logo{font-size:20px}.cozy-game-logo small{font-size:8px}.cozy-game-buttons{gap:5px}.cozy-icon-btn{padding:7px 10px;font-size:11px}.cozy-quest{left:9px;top:10px;max-width:74%;padding:10px 12px}.cozy-quest strong{font-size:16px}.cozy-quest span{font-size:10px}.cozy-compass{right:8px;top:11px;width:37px;height:37px;font-size:20px}.cozy-dialogue{bottom:7px;padding:13px 14px;width:96%}.cozy-dialogue-top strong{font-size:19px}.cozy-dialogue p{font-size:12px}.cozy-foot-help small{font-size:10px}.cozy-landing-content{display:flex;flex-direction:column;padding:5px 0 30px;width:94%}.cozy-landing-copy{padding:15px}.cozy-landing h1{font-size:clamp(43px,10vw,70px)}.cozy-landing-scenery{width:100%;height:370px;flex:none}.cozy-header-label{display:none}.cozy-landing-footer{flex-direction:column;gap:5px}.cozy-reading{padding:12px 13px 45px}}
+@media(min-width:761px){.cozy-pad{display:none}}
