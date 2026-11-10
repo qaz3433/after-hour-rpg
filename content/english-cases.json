@@ -1,0 +1,473 @@
+{
+  "version": 1,
+  "updatedOn": "2026-11-10",
+  "episodes": [
+    {
+      "id": "canal-2026-11-10",
+      "date": "2026-11-10",
+      "title": "The Cup by the Window",
+      "place": "The Nightjar",
+      "npc": "The Owl",
+      "story": "At closing time, the Owl finds a full cup beside the window. The customer has disappeared, but her coat is still on the chair. A fresh receipt lies under the cup. It says that she paid for two drinks, although only one cup is on the table. The Owl thinks she may have left in a hurry. Jill notices that the back door is open. Marta suggests checking the terrace before calling anyone. There may be a simple explanation for the empty chair.",
+      "clues": {
+        "jill": "The coat is dry, but the terrace floor is wet. You can see fresh footprints leading outside.",
+        "marta": "You heard someone on the terrace say, \"I brought your tea. Shall we sit out here instead?\""
+      },
+      "questions": [
+        {
+          "prompt": "Why is checking the terrace a reasonable first step?",
+          "options": [
+            "The customer has definitely stolen a cup.",
+            "The open door suggests she may still be nearby.",
+            "The receipt proves she went home.",
+            "All customers must sit outside."
+          ],
+          "answer": 1,
+          "why": "The open door is evidence of a possible route, not proof of a crime. \"May\" keeps the conclusion appropriately uncertain.",
+          "zh": "線索支持「可能還在附近」，並不能證明她已離開或偷東西。"
+        },
+        {
+          "prompt": "Which sentence expresses a cautious conclusion?",
+          "options": [
+            "She must never return.",
+            "She has certainly gone home.",
+            "She may have stepped outside.",
+            "She cannot drink tea."
+          ],
+          "answer": 2,
+          "why": "May have + past participle expresses a possible past event.",
+          "zh": "may have + 過去分詞：推測過去可能發生的事。"
+        }
+      ],
+      "order": {
+        "chunks": [
+          "because her coat",
+          "She may still be nearby",
+          "is still on the chair."
+        ],
+        "solution": [
+          1,
+          0,
+          2
+        ],
+        "why": "Build the main idea first, then add its reason, condition or purpose.",
+        "zh": "先組成主要意思，再接原因、條件或目的。",
+        "sentence": "She may still be nearby because her coat is still on the chair."
+      },
+      "language": {
+        "phrase": "may have",
+        "meaning": "可能曾經……",
+        "example": "She may have left her bag upstairs."
+      },
+      "writing": {
+        "prompt": "Explain where you would look first and why. Use one clue and the phrase \"may have\".",
+        "starter": "She may have ... because ...",
+        "stretch": "Give an alternative explanation and say what evidence would distinguish it.",
+        "model": "She may have gone to the terrace because the door is open. I would check there before assuming she left the café."
+      },
+      "reveal": "The customer was sharing tea with a friend on the terrace. The second cup was outside; nothing had been stolen."
+    },
+    {
+      "id": "canal-2026-11-11",
+      "date": "2026-11-11",
+      "title": "The Bicycle with Two Ribbons",
+      "place": "Canal Bridge",
+      "npc": "Mila",
+      "story": "A black bicycle is waiting beside the bridge with two yellow ribbons tied to its basket. Mila says a visitor reported a similar bicycle missing this morning. However, the visitor described a red basket, and this one has a brown basket. A delivery rider stops to examine the ribbons. He says the flower shop uses yellow ribbon to mark completed orders. The detectives need more information before returning the bicycle to anyone. A matching colour is useful, but it is not enough to establish who owns it.",
+      "clues": {
+        "jill": "The visitor showed you a photo. Her bicycle has a small silver bell on the left handlebar.",
+        "marta": "The bicycle by the bridge has no bell. Its basket contains a flower-shop collection ticket."
+      },
+      "questions": [
+        {
+          "prompt": "What is the strongest reason to investigate further?",
+          "options": [
+            "The descriptions do not fully match.",
+            "Black bicycles are always stolen.",
+            "Yellow ribbon proves ownership.",
+            "The rider knows every visitor."
+          ],
+          "answer": 0,
+          "why": "The basket mismatch weakens the proposed identification. More specific features should be checked.",
+          "zh": "描述並未完全吻合，應核對更具體的特徵。"
+        },
+        {
+          "prompt": "Choose the best contrast between the two ideas.",
+          "options": [
+            "The bicycle is black, because the basket is different.",
+            "The bicycle is black, so all details match.",
+            "The bicycle is black, unless it has a basket.",
+            "The bicycle is black; however, the basket is different."
+          ],
+          "answer": 3,
+          "why": "However signals a contrast between the matching colour and the different basket.",
+          "zh": "however 用來連接有轉折關係的兩個想法。"
+        }
+      ],
+      "order": {
+        "chunks": [
+          "before returning",
+          "We should check the details",
+          "to the visitor.",
+          "the bicycle"
+        ],
+        "solution": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "why": "Build the main idea first, then add its reason, condition or purpose.",
+        "zh": "先組成主要意思，再接原因、條件或目的。",
+        "sentence": "We should check the details before returning the bicycle to the visitor."
+      },
+      "language": {
+        "phrase": "rule out",
+        "meaning": "排除一種可能性",
+        "example": "We need more evidence to rule out a mistake."
+      },
+      "writing": {
+        "prompt": "Explain one similarity and one difference. Suggest a sensible next check.",
+        "starter": "The bicycles both ..., but ...",
+        "stretch": "Explain why one matching feature does not establish ownership.",
+        "model": "Both bicycles are black, but their baskets are different. We should compare the bell and the collection ticket before returning this one."
+      },
+      "reveal": "The collection ticket belonged to the flower-shop rider. The visitor’s bicycle was parked on the other side of the bridge."
+    },
+    {
+      "id": "canal-2026-11-12",
+      "date": "2026-11-12",
+      "title": "A Parcel for Number Six",
+      "place": "Token House",
+      "npc": "The Ticket Owl",
+      "story": "A small parcel arrives at Token House just before lunch. The address says number six, but the shop is number nine. The courier thinks the handwritten number may have been read upside down. The recipient’s name is partly covered by a sticker. Inside the clear document pocket is a card showing a blue door and a drawing of a cat. The Owl wants to open the parcel to find a clue. Jill suggests asking nearby residents first, because the parcel belongs to someone else.",
+      "clues": {
+        "jill": "The house at number six has a blue door. Its resident regularly collects parcels from Token House.",
+        "marta": "The resident at number six mentioned that a cat toy was due to arrive today."
+      },
+      "questions": [
+        {
+          "prompt": "What is the most considerate next step?",
+          "options": [
+            "Throw the parcel away.",
+            "Open it without asking.",
+            "Contact the likely recipient before opening it.",
+            "Keep it because it reached the shop."
+          ],
+          "answer": 2,
+          "why": "The address and card provide leads without requiring anyone to open another person’s parcel.",
+          "zh": "先聯絡可能的收件人，就能利用線索確認而不必拆包裹。"
+        },
+        {
+          "prompt": "Which request is polite and natural?",
+          "options": [
+            "Could you check whether this parcel is yours?",
+            "You must give me your parcel now.",
+            "Whether parcel yours could?",
+            "Could you checking this parcel?"
+          ],
+          "answer": 0,
+          "why": "Could you + base verb is a polite request. Whether introduces the uncertainty.",
+          "zh": "Could you + 原形動詞；whether 引出「是否」。"
+        }
+      ],
+      "order": {
+        "chunks": [
+          "whether this parcel",
+          "Could you check",
+          "before we open it?",
+          "is yours"
+        ],
+        "solution": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "why": "Build the main idea first, then add its reason, condition or purpose.",
+        "zh": "先組成主要意思，再接原因、條件或目的。",
+        "sentence": "Could you check whether this parcel is yours before we open it?"
+      },
+      "language": {
+        "phrase": "mix-up",
+        "meaning": "弄錯、誤會",
+        "example": "There seems to have been a mix-up with the address."
+      },
+      "writing": {
+        "prompt": "Write a polite message to the resident. Include two details that may help identify the parcel.",
+        "starter": "Hello, could you check whether ...?",
+        "stretch": "Explain how you would confirm identity without asking for unnecessary private information.",
+        "model": "Hello, could you check whether this parcel is yours? It is addressed to number six and has a card showing a blue door."
+      },
+      "reveal": "The resident confirmed the parcel using the sender’s name and collection details. The six had been read as a nine."
+    },
+    {
+      "id": "canal-2026-11-13",
+      "date": "2026-11-13",
+      "title": "The Delayed Last Tram",
+      "place": "Signal Station",
+      "npc": "Theo",
+      "story": "The station board says the last tram will leave at ten, but Theo has received a message saying the service is delayed. Two visitors are waiting in the rain. One wants to walk to the next stop, while the other would rather stay under the shelter. The message does not say how long the delay will last. Theo asks the detectives to check a second notice before making a recommendation. A plan that sounds faster may not actually save time if the tram arrives while the visitors are walking.",
+      "clues": {
+        "jill": "The second notice says the next stop is temporarily closed for repairs.",
+        "marta": "The driver has confirmed that this stop is still served. There is no confirmed arrival time."
+      },
+      "questions": [
+        {
+          "prompt": "Why might walking to the next stop be a poor plan?",
+          "options": [
+            "It is always slower to walk.",
+            "The next stop may not be available.",
+            "The visitors dislike every tram.",
+            "Theo knows the exact arrival time."
+          ],
+          "answer": 1,
+          "why": "The notice needs checking because a closed stop would make the walking plan ineffective.",
+          "zh": "應先確認下一站是否能搭車，不能只比較步行時間。"
+        },
+        {
+          "prompt": "Which sentence clearly states an uncertain condition?",
+          "options": [
+            "When the tram will arrive, we left.",
+            "If the tram arrived yesterday, we stay tomorrow.",
+            "Because the tram, we can wait.",
+            "If the tram is delayed, we can wait under the shelter."
+          ],
+          "answer": 3,
+          "why": "If + present simple can introduce a real condition; can describes an available response.",
+          "zh": "if + 現在式可表達真實條件，後面用 can 說明可採取的做法。"
+        }
+      ],
+      "order": {
+        "chunks": [
+          "until we have",
+          "We should stay here",
+          "about the next stop.",
+          "more information"
+        ],
+        "solution": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "why": "Build the main idea first, then add its reason, condition or purpose.",
+        "zh": "先組成主要意思，再接原因、條件或目的。",
+        "sentence": "We should stay here until we have more information about the next stop."
+      },
+      "language": {
+        "phrase": "rather than",
+        "meaning": "而不是；比較兩個選項",
+        "example": "We can wait here rather than walk in the rain."
+      },
+      "writing": {
+        "prompt": "Advise the visitors. Separate what you know from what remains uncertain.",
+        "starter": "We know that ..., but we do not yet know ...",
+        "stretch": "Compare the risks of waiting and walking without inventing an arrival time.",
+        "model": "We know that this stop is still served, but we do not know the arrival time. I suggest waiting under the shelter while Theo checks for updates."
+      },
+      "reveal": "The next stop was closed. The visitors stayed dry at the working stop and caught the tram when it arrived."
+    },
+    {
+      "id": "canal-2026-11-14",
+      "date": "2026-11-14",
+      "title": "The Recipe in the Wrong Notebook",
+      "place": "Lantern Market",
+      "npc": "Mila",
+      "story": "Mila is preparing a small food evening at the market. One notebook contains a dumpling recipe, but its final page has been replaced with a list of café orders. She remembers lending the notebook to the Owl yesterday. The Owl says he returned a blue notebook, although Mila’s notebook is green. Both covers look dark under the market lights. Before rewriting the missing recipe, the detectives decide to compare the notebooks in daylight. Sometimes the simplest explanation is that two ordinary objects have been confused.",
+      "clues": {
+        "jill": "The blue notebook at the café has flour on its cover and a handwritten shopping list inside.",
+        "marta": "Mila’s green notebook contains a loose receipt from the café, dated yesterday."
+      },
+      "questions": [
+        {
+          "prompt": "Which explanation best fits the evidence so far?",
+          "options": [
+            "The recipe was certainly destroyed.",
+            "Mila has never used a notebook.",
+            "The notebooks may have been exchanged by mistake.",
+            "The market lights changed the writing."
+          ],
+          "answer": 2,
+          "why": "The different cover colours and mixed contents support an accidental exchange, not destruction.",
+          "zh": "封面與內容交錯，更支持拿錯本子的解釋。"
+        },
+        {
+          "prompt": "Which sentence describes an unfinished task naturally?",
+          "options": [
+            "I haven’t finished copying the recipe yet.",
+            "I didn’t finished copying the recipe yet.",
+            "I haven’t finish the recipe yet.",
+            "I no finished copying already."
+          ],
+          "answer": 0,
+          "why": "Have not + past participle with yet describes a task still unfinished up to now.",
+          "zh": "現在完成式搭配 yet：到現在仍未完成。"
+        }
+      ],
+      "order": {
+        "chunks": [
+          "copying the recipe",
+          "I haven’t finished",
+          "the correct notebook.",
+          "because I cannot find"
+        ],
+        "solution": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "why": "Build the main idea first, then add its reason, condition or purpose.",
+        "zh": "先組成主要意思，再接原因、條件或目的。",
+        "sentence": "I haven’t finished copying the recipe because I cannot find the correct notebook."
+      },
+      "language": {
+        "phrase": "get around to",
+        "meaning": "終於抽空做某事",
+        "example": "I haven’t got around to copying the recipe yet."
+      },
+      "writing": {
+        "prompt": "Suggest how to recover the recipe. Explain why this is better than rewriting it immediately.",
+        "starter": "Before we ..., we should ... because ...",
+        "stretch": "State the evidence for your explanation and one fact that could disprove it.",
+        "model": "Before we rewrite the recipe, we should compare both notebooks in daylight because their contents may have been exchanged by mistake."
+      },
+      "reveal": "The recipe’s final page was tucked inside the blue notebook. Mila and the Owl swapped the notebooks back."
+    },
+    {
+      "id": "canal-2026-11-15",
+      "date": "2026-11-15",
+      "title": "The Flowers Nobody Ordered",
+      "place": "The Nightjar",
+      "npc": "The Owl",
+      "story": "A vase of tulips appears on the café counter with a card saying, “For the table by the window.” The Owl cannot find a matching order. A customer assumes the flowers are a romantic gift, but the card does not name anyone. Later, Mila mentions that a local reading group has booked the window table. The group usually brings flowers when discussing a new book. The detectives decide to check the booking notes instead of guessing what the sender intended. A pleasant possibility is still only a possibility.",
+      "clues": {
+        "jill": "The booking note asks for a large vase and six chairs at the window table.",
+        "marta": "The delivery label names the reading group’s organiser. It does not name an individual guest."
+      },
+      "questions": [
+        {
+          "prompt": "What can the detectives reasonably conclude now?",
+          "options": [
+            "The flowers prove someone is in love.",
+            "The reading-group booking is worth checking.",
+            "The card names a particular customer.",
+            "The Owl personally ordered the flowers."
+          ],
+          "answer": 1,
+          "why": "The booking is a relevant lead; the card alone does not establish romantic intent.",
+          "zh": "預約資訊值得查證；卡片本身不足以證明送花的用意。"
+        },
+        {
+          "prompt": "Which wording avoids presenting a guess as a fact?",
+          "options": [
+            "Obviously, they are definitely for her.",
+            "There is no need to check anything.",
+            "The flowers might be connected to the booking.",
+            "The flowers must know the organiser."
+          ],
+          "answer": 2,
+          "why": "Might be connected to expresses a tentative explanation that can be checked.",
+          "zh": "might be connected to：可能與……有關，保留查證空間。"
+        }
+      ],
+      "order": {
+        "chunks": [
+          "before assuming",
+          "Let’s check the booking",
+          "for one particular person.",
+          "that the flowers are"
+        ],
+        "solution": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "why": "Build the main idea first, then add its reason, condition or purpose.",
+        "zh": "先組成主要意思，再接原因、條件或目的。",
+        "sentence": "Let’s check the booking before assuming that the flowers are for one particular person."
+      },
+      "language": {
+        "phrase": "jump to conclusions",
+        "meaning": "在證據不足時太快下結論",
+        "example": "Let’s ask the organiser rather than jump to conclusions."
+      },
+      "writing": {
+        "prompt": "Explain your theory without treating it as certain. Say what you would check next.",
+        "starter": "The flowers might ... . To check this, ...",
+        "stretch": "Contrast an appealing interpretation with the evidence actually available.",
+        "model": "The flowers might belong to the reading group because the organiser arranged the delivery. To check this, I would ask about the vase request."
+      },
+      "reveal": "The organiser had sent the tulips for the reading group’s table. The card described the location, not a personal message."
+    },
+    {
+      "id": "canal-2026-11-16",
+      "date": "2026-11-16",
+      "title": "The Quiet Music Box",
+      "place": "Token House",
+      "npc": "The Ticket Owl",
+      "story": "The shop’s music box has stopped playing. The Owl notices a tiny key beside it and assumes a customer has broken the mechanism. However, a handwritten note says, “Please leave it quiet until six.” The neighbouring bookshop is recording an interview, and its door is open. Jill thinks the silence may be intentional. Marta suggests asking the bookshop owner before trying to repair anything. Fixing a problem too quickly can create a new one when we have misunderstood why something changed.",
+      "clues": {
+        "jill": "The music-box key turns smoothly. There are no visible broken pieces around the box.",
+        "marta": "The bookshop owner asked for a quiet hour so that street noise would not interrupt the recording."
+      },
+      "questions": [
+        {
+          "prompt": "Which detail most strongly suggests the silence is intentional?",
+          "options": [
+            "The shop sells gifts.",
+            "A customer walked past.",
+            "The key is tiny.",
+            "The note asks for quiet until a specific time."
+          ],
+          "answer": 3,
+          "why": "The request and time limit provide a reason for stopping the music deliberately.",
+          "zh": "紙條提出了明確的原因與時間界線。"
+        },
+        {
+          "prompt": "Choose the correct purpose clause.",
+          "options": [
+            "They stopped the music so that the interview could be recorded clearly.",
+            "They stopped the music although recording clearly.",
+            "They stopped the music because to record clearly.",
+            "They stopped the music so that record clearly."
+          ],
+          "answer": 0,
+          "why": "So that + subject + modal/verb explains the intended result of an action.",
+          "zh": "so that 後面接完整子句，說明行動的目的。"
+        }
+      ],
+      "order": {
+        "chunks": [
+          "so that the recording",
+          "They turned off the music",
+          "by background noise.",
+          "would not be interrupted"
+        ],
+        "solution": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "why": "Build the main idea first, then add its reason, condition or purpose.",
+        "zh": "先組成主要意思，再接原因、條件或目的。",
+        "sentence": "They turned off the music so that the recording would not be interrupted by background noise."
+      },
+      "language": {
+        "phrase": "turn out to be",
+        "meaning": "結果發現是……",
+        "example": "The problem turned out to be a misunderstanding."
+      },
+      "writing": {
+        "prompt": "Explain the purpose of the quiet hour and suggest what the Owl should do next.",
+        "starter": "They ... so that ... . I would ...",
+        "stretch": "Describe how checking the reason for a change can prevent an unnecessary intervention.",
+        "model": "They stopped the music so that the interview could be recorded without background noise. I would confirm the finishing time before turning it on again."
+      },
+      "reveal": "Nothing was broken. The Owl waited until the recording finished, then restarted the music box with the owner’s thanks."
+    }
+  ]
+}

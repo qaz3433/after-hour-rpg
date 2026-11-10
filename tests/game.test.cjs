@@ -1,11 +1,12 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
-function harness(save){
+function harness(save,english=false){
  const values=new Map(),storage=new Map();const listeners={};
  const elem=id=>{if(!values.has(id))values.set(id,{id,value:'',innerHTML:'',style:{},classList:{add(){},remove(){}},focus(){},addEventListener(k,fn){listeners[k]=fn;},getClientRects(){return [1]}});return values.get(id);};
  if(save){storage.set('missing_invitation_v1',JSON.stringify(save));storage.set('missing_invitation_mode','local');}
  const document={readyState:'complete',activeElement:null,querySelector:sel=>sel==='#app'||sel==='#toast'||values.has(sel.slice(1))?elem(sel.slice(1)):null,querySelectorAll:()=>[],getElementById:id=>values.get(id),addEventListener(){}};
  const context={document,console,structuredClone,crypto:globalThis.crypto,Date,Math,JSON,URL,URLSearchParams,location:{search:'',href:'https://test.local/'},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},setTimeout:()=>0,clearTimeout(){},setInterval:()=>1,clearInterval(){},confirm:()=>true};context.window=context;context.window.scrollTo=()=>{};
  let code=fs.readFileSync('game.js','utf8').replace('window.AfterHoursTest={getState:', 'window.TestHooks={commit,initialState,collectEvidence,renderBag,setOnline(client){sb=client;mode="online";roomId="test-room";revision=0;},getRevision:()=>revision};window.AfterHoursTest={getState:');
+ if(english){context.AfterHoursEnglishData=require('../content/english-cases.json');vm.runInNewContext(fs.readFileSync('learning-core.js','utf8'),context);vm.runInNewContext(fs.readFileSync('learning.js','utf8'),context);}
  vm.runInNewContext(code,context);
  return {ctx:context,storage,values,elem,state:()=>context.AfterHoursTest.getState(),action:async(action,rest={})=>{await listeners.click({target:{closest:()=>({dataset:{action,...rest}})}})}};
 }
@@ -40,4 +41,16 @@ test('concurrent chapter advancement cannot skip the next round',async()=>{
  const h=harness();await h.action('start-local');await h.action('start-chapter');let latest=h.state();latest.round=1;let saves=0;
  h.ctx.TestHooks.setOnline({rpc:async name=>name==='load_case'?{data:{state:latest,revision:1}}:(saves++,{error:{message:'REVISION_CONFLICT'}})});
  await h.ctx.TestHooks.commit(d=>{d.round++;return true});assert.equal(h.state().round,1);assert.equal(saves,1);
+});
+
+test('English UI submits to the existing shared save, unlocks shop and preserves role-specific drafts',async()=>{
+ const h=harness(null,true),e=require('../content/english-cases.json').episodes[0];await h.action('start-local');await h.action('tab',{tab:'english'});await h.action('english-select',{episode:e.id});
+ for(const [i,q] of e.questions.entries())await h.action('english-choice',{question:String(i),choice:String(q.answer)});
+ for(const i of e.order.solution)await h.action('english-chunk',{chunk:String(i)});
+ const writing='I think we should check the terrace first because the open door suggests that the customer may still be nearby.';h.ctx.AfterHoursEnglish.input({id:'english-writing',value:writing});
+ await h.action('switch-actor');await h.action('switch-actor');await h.action('english-finish');
+ assert.equal(h.state().learning.episodes[e.id].jill.writing,writing);assert.equal(h.state().coins.jill,40);assert.equal(h.state().stage,'prologue');
+ await h.action('english-finish');assert.equal(h.state().coins.jill,40);
+ await h.action('tab',{tab:'shop'});assert.match(h.elem('app').innerHTML,/SHOP OPEN/);
+ await h.action('switch-actor');assert.match(h.elem('app').innerHTML,/COMPLETE ONE ENGLISH CASE/);
 });

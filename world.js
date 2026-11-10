@@ -7,14 +7,14 @@ const stages={
  mind:['Read between the lines','The Owl has questions for two detectives.','nightjar'],
  culture:['Two home towns','Follow the bridge to the Lantern Market.','market'],
  puzzle:['A signal for two','Find the keeper at Signal Station.','station'],
- finale:['A little promise','Visit Token House to exchange your coins.','rewards']
+ finale:['A new canal story','Visit the noticeboard for your daily English case.','notes']
 };
 const spots=[
  {id:'nightjar',x:490,y:555,name:'The Owl',place:'The Nightjar',art:5,symbol:'☕'},
  {id:'market',x:1500,y:540,name:'Mila · Market guide',place:'Lantern Market',art:4,symbol:'✿'},
  {id:'station',x:1430,y:1170,name:'Theo · Station keeper',place:'Signal Station',art:3,symbol:'⌁'},
  {id:'rewards',x:620,y:1100,name:'The Ticket Owl',place:'Token House',art:5,symbol:'🎟'},
- {id:'notes',x:835,y:755,name:'Shared field journal',place:'The riverside post',symbol:'✎'},
+ {id:'notes',x:835,y:755,name:'Canal noticeboard',place:'Daily English stories',symbol:'✎'},
  {id:'petals',x:785,y:480,name:'A pressed flower',place:'Beside the café',evidence:'petals',symbol:'✿',speech:'A violet flower slipped from the envelope. Its ribbon says: “Some stories need two points of view.”'},
  {id:'receipt',x:1130,y:790,name:'A torn receipt',place:'Across the canal',evidence:'receipt',symbol:'▱',speech:'Two cups. One table. The time is circled: 11:47. Someone was waiting for both detectives.'},
  {id:'seal',x:1600,y:735,name:'A little wax seal',place:'Lantern Lane',evidence:'seal',symbol:'✦',speech:'An owl stamped in burgundy wax. This invitation belongs at The Nightjar. Keep following your shared case.'},
@@ -74,7 +74,7 @@ function openDialogue(s){dialogue=s.id;blur();const active=quest()[2]===s.id;let
  if(s.id==='market'){speech='A clue travelled from a Taiwanese night market to a Polish Christmas table. Take turns being the detective and the local guide.';cta=active?'Investigate the culture clues':'See the current lead';}
  if(s.id==='station'){speech='One of you has the message. The other has the key. Share your clues in the field journal to unlock this old station.';cta=active?'Examine the lock':'See the current lead';}
  if(s.id==='rewards'){speech=app.state.stage==='finale'?'You found the invitation! Turn your coins into a coffee, a drink, or a little adventure for your partner.':'A little promise is waiting at the end of your case. Your existing vouchers are always kept safe in your bag.';cta='Browse rewards';dest='shop';}
- if(s.id==='notes'){speech='Leave your partner a clue, a theory, or a little hello. This journal travels with your shared case.';cta='Write a field note';dest='notes';}
+ if(s.id==='notes'){speech='A new little mystery, one day at a time. Read the story, practise useful English, and leave your partner a theory. You can play at different times and revisit earlier cases.';cta='Open daily English';dest='english';}
  const collected=s.evidence&&evidence().includes(s.evidence);
  const el=root.querySelector('#ov-dialogue');el.innerHTML=`<div class="dialogue-portrait">${s.art!=null?`<span class="atlas-portrait portrait-${s.art}"></span>`:`<span>${s.symbol}</span>`}</div><div class="dialogue-copy"><small>${s.place}</small><h2>${s.name}</h2><p>${speech}</p><div class="dialogue-actions">${s.evidence?`<button data-collect="${s.evidence}" ${collected?'disabled':''}>${collected?'✓ In your bag':'Collect evidence'}</button>`:cta?`<button data-ov-nav="${dest}">${cta} →</button>`:''}<button data-ov-close>${s.id==='cat'?'Let Miso sleep':'Keep exploring'}</button></div></div><button class="dialogue-close" data-ov-close aria-label="Close dialogue">×</button>`;el.hidden=false;el.querySelector('button:not([disabled])')?.focus({preventScroll:true});}
 function camera(){return {x:clamp(pos.x-viewW*.5,-Math.max(0,(viewW-W)/2),Math.max(0,W-viewW)),y:clamp(pos.y-viewH*.60,-Math.max(0,(viewH-H)/2),Math.max(0,H-viewH))};}

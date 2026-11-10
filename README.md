@@ -126,3 +126,19 @@ interacts and Escape closes overlays. Menus pause local movement without droppin
 the online connection. The chapter is finite: 3 mind rounds, 6 culture questions
 and 2 puzzles; estimated playtime is 20–40 minutes, longer with conversation,
 not a measured player average.
+
+## Ongoing Daily English
+Open **Menu → Daily English** or the canal noticeboard at any chapter stage.
+The original story can end while these cases continue. Seven original cases
+are initially queued for 10–16 November 2026, with one unlocked daily at Taipei
+midnight. Older cases stay in the archive. New issues are published by a weekly
+scheduled ChatGPT task; see `docs/CONTENT_UPDATES.md` for its contract and recovery.
+Refresh the site to load new published issues. This does not require an AI API key.
+
+Each case combines a short story, private detective clues, two explained English
+questions, sentence chunks, a short writing task, an optional B2–C1 extension and
+partner responses. Writing is not automatically corrected or proficiency-scored.
+Each detective earns 40 coins/50 XP once; both finishing grants a one-time 15/15
+team bonus. Completing an English case also unlocks that detective's reward shop.
+Old saves require no SQL changes. Use `content/english-cases.json` to append
+content and run `npm test && npm run build`; never edit generated dist files.
