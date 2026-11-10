@@ -97,6 +97,11 @@ bundle. The repository root remains the source of truth.
 
 The two atlases were generated for this project from the supplied Nightjar visual
 reference, then encoded as WebP for delivery. Each atlas has a 3 × 2 grid with
-transparent cells. Buildings, Jill, blonde Marta, the Owl, trees, lamps, café
+transparent cells. Buildings, Jill, the original town NPCs, the Owl, trees, lamps, café
 furniture, flowers and the journal board are rendered separately. Original full
 reference art is not included in the production bundle.
+
+Marta's player and title-screen artwork uses `assets/marta-chibi.webp`, a separate
+transparent chibi sprite inspired by the supplied portrait (long chestnut hair,
+navy coat and burgundy scarf). The source photograph and contact details are not
+included. Jill's photo-based revision is pending a reference portrait.
