@@ -104,4 +104,6 @@ reference art is not included in the production bundle.
 Marta's player and title-screen artwork uses `assets/marta-chibi.webp`, a separate
 transparent chibi sprite inspired by the supplied portrait (long chestnut hair,
 navy coat and burgundy scarf). The source photograph and contact details are not
-included. Jill's photo-based revision is pending a reference portrait.
+included. Jill uses `assets/jill-chibi.webp`, inspired by the supplied travel
+portrait: shoulder-length ombré hair, sunglasses, cobalt shirt, black pleated
+skirt, camera and coffee. Both personalized sprites are independent of NPC art.

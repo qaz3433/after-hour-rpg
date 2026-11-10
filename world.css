@@ -124,3 +124,6 @@ body{margin:0;background:#182432}button{cursor:pointer}button:focus-visible,canv
 
 /* Marta's photo-inspired player sprite; town NPCs keep their own artwork. */
 .landing-marta{background-image:url('assets/marta-chibi.webp');background-size:100% 100%;background-position:center}
+
+/* Jill's travel outfit and portrait-inspired player artwork. */
+.landing-jill{background-image:url('assets/jill-chibi.webp');background-size:100% 100%;background-position:center}
