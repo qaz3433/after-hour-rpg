@@ -1,75 +1,102 @@
-# The Missing Invitation · After Hours
+# After Hours RPG · The Nightjar
 
-A playable English-language mystery RPG made for **Jill + Marta**.
+A playable, illustrated 2D cozy mystery for **Jill + Marta**.
 
-**Chapter One is complete and playable:**
+## Play
 
-- Customize a detective and pick a specialty: Observer, Linguist, or Codebreaker.
-- Play three blind **Guess My Answer** rounds. The reveal occurs only after both detectives submit.
-- Solve six **Taiwan vs Poland** culture clues. One person answers; the local guide gets a private hint.
-- Exchange two pieces of evidence in each of **two cooperative puzzles**.
-- Earn XP and coins, and issue **real-life coffee, drinks, café-choice, and adventure vouchers**.
-- Store notes, track rewards, request a real-world redemption, and confirm fulfillment.
+Production: https://jillmartagame.netlify.app/
 
-## Play immediately on one device (no setup)
+- **WASD / arrows:** walk. **E / Space:** talk or inspect a clue.
+- **B:** bag. **J:** case file. **Escape:** close a dialogue or activity.
+- Phones: hold the directional buttons and use **Talk**.
+- **Show me the way** draws a temporary trail toward the next chapter NPC.
+- In same-device mode, **Switch** changes the active detective. The other rests
+  at their last position. In online mode each browser controls its assigned role.
 
-Open `index.html` in a web browser and choose **Begin the mystery**. Use **Switch to Jill / Marta** to take turns. The game saves to this browser with localStorage. The Settings gear lets you export/import a `.json` save file.
+The scene contains individually rendered buildings, trees, props, characters,
+lighting and floor geometry. Buildings, props and the canal block movement; two
+bridges connect the banks. Entities are sorted by depth and the camera follows
+its player. The reference artwork is not used as a noninteractive background.
 
-## Put the game on Netlify
+## Chapter One
 
-1. Unzip this package.
-2. Go to [Netlify Drop](https://app.netlify.com/drop) and drop the **entire `two-worlds-one-case` folder**, or import it through a Git repository.
-3. Netlify serves `index.html` automatically; no build step or environment variables are needed for local/pass-and-play mode.
+Talk to the Owl at The Nightjar to begin. Three blind **Guess My Answer** rounds
+lead to six **Taiwan / Poland** culture questions, then two split-clue puzzles
+at Signal Station. Share theories through the field journal. Three optional
+sparkling evidence objects around town can be collected in the shared bag.
 
-If you keep the supplied files in a Git repository, redeployments will preserve the user's local save in their existing browser (unless they clear site data).
+The original XP, coins, specialty bonuses and voucher lifecycle are retained.
+Finish the case to gift a coffee, drink, café choice or activity voucher. The
+recipient requests redemption and the issuer confirms fulfillment. Unrequested
+vouchers can be cancelled for a refund. These are friendly real-life promises,
+not payments or automatic bookings.
 
-## Enable play across Taiwan and the Netherlands
+## Existing saves and online play
 
-Online play requires your **own Supabase project**. It does not work until you connect one.
+**No database reset or new SQL migration is needed for this release.** Existing
+Supabase `ah_cases`, participant RPCs and schema-1 JSON are unchanged. The original
+`missing_invitation_*` save/session keys are retained. New evidence is an optional
+`world.evidence` property. Unknown fields survive save operations.
 
-1. Create a project at [Supabase](https://supabase.com/).
-2. In **Authentication > Providers**, enable **Anonymous Sign-Ins** (this is not a public guest mode; each browser gets a separate authenticated anonymous user).
-3. In **SQL Editor**, run the full contents of `supabase-schema.sql` once.
-4. Find your **Project URL** and **publishable key** (or legacy public `anon` key) in Supabase's project API settings. **Never use the `service_role` key or any `sb_secret_` key on a website.**
-5. EITHER edit `config.js` to set `supabaseUrl` and `supabaseAnonKey`, then deploy the entire folder to Netlify (simplest if both players use different devices), OR enter those two values into the **Play together online** form separately in each browser.
-6. Jill clicks **Play together online**, selects **I'm Jill**, then clicks **Create private case**. Copy the invitation link.
-7. Marta opens the link, selects **I'm Marta**, and clicks **Join this case**. The code is prefilled from the link.
-8. Play normally. New state is checked about every 3.5 seconds, and updates use revision checks to avoid overwriting concurrent moves.
+Use **Resume online case** from the title to reopen the existing room with the
+same browser session. Use the invitation link/code to join an unclaimed seat.
+Do not create a new room if you intend to continue an old case. Supabase anonymous
+sessions are browser-specific: clearing site data can lose access to a claimed
+seat. Settings supports exporting both local and online state as JSON backups.
+A first-upgrade local backup and per-room online snapshot are also kept locally.
+Import is limited to local mode and preserves a pre-import backup.
 
-**Note:** If the origin is `file://` rather than an HTTPS-hosted site, browsers may block remote imports or clipboard actions. Use the Netlify deployment for online mode.
+The deployed public Supabase URL/publishable key remain in config.js. Never add a
+service-role key. Connection fields are under **Advanced connection settings**.
+The original supabase-schema.sql is retained for setting up a completely new
+project; do not rerun it as part of this upgrade.
 
-### Privacy and permissions
+### Movement synchronization
 
-The database table has no direct client read/write permission. The supplied SQL exposes participant-only RPC functions that check `auth.uid()`. Anyone who obtains an unclaimed join code may occupy an empty detective seat, so send your invitation privately. This is a casual game, **not end-to-end encrypted**. Avoid uploading sensitive information to field notes. Both players can update the shared game state; it is not designed to prevent cheating.
+Supabase Realtime Broadcast sends encrypted positions at up to 10 Hz while
+walking and 1 Hz while idle. Presence tracks departures. Remote players are
+interpolated and disappear after a short stale timeout. Channel cleanup happens
+when leaving the room. Status distinguishes waiting, together and reconnecting.
 
-Anonymous Supabase authentication is linked to the browser's stored session. Clearing browser storage or using private browsing can prevent you from reopening an existing occupied player seat. Keep browser data or consider implementing permanent user accounts for long-term use.
+Movement never writes to the case database. Shared progress continues through
+participant-authorized RPCs, 2.5-second polling and revision compare-and-swap.
+Conflicts reload the latest state, and a changed chapter/round cancels a stale
+transition instead of advancing a second time. Open note drafts survive refresh.
 
-## Game mechanics
+Room UUIDs, only returned through authorized RPCs, derive the opaque movement
+topic and AES-GCM key. They are capabilities and must stay private. Broadcast
+contains no case answers, notes, coins, vouchers or join codes. The game remains
+cooperative, not anti-cheat. See docs/REBUILD_PLAN.md for the security boundary.
+HTTPS is required for encrypted online movement (Web Crypto); local exploration
+works without a backend. The Supabase SDK is imported from esm.sh.
 
-- Correct mind-reader prediction: 45 coins, 45 XP; otherwise 15 coins, 25 XP.
-- Correct culture question: answering player 50 coins/50 XP, guiding partner 25 coins/25 XP; incorrect still grants participation awards.
-- Solve each shared cipher: 80 coins and 80 XP for both.
-- Observer gets +15 coins on correct mind-reader guesses; Linguist +15 on correct personal culture answers; Codebreaker +15 per puzzle.
-- Vouchers are **issued by the player spending coins**, and held by the other player. The holder may request redemption and the issuer must confirm. Unrequested vouchers may be cancelled for a full coin refund.
-- Rewards are **friendly, voluntary promises**, not actual payments or automatic bookings.
+## Develop and deploy
 
-## Files
+Node 20 or newer; no npm dependencies are needed for the app build or unit tests.
 
-- `index.html` — entry point
-- `styles.css` — responsive mystery aesthetic and scenes
-- `game.js` — all RPG logic, view rendering, storage and optional online connection
-- `config.js` — public Supabase configuration (blank by default)
-- `supabase-schema.sql` — online room database and security RPCs
-- `assets/favicon.svg` — site icon
+```sh
+npm test
+npm run build
+```
 
-No bundler, framework or API key is needed for local gameplay. Google Fonts are optional; system fonts will appear if offline. The online connection dynamically imports the public Supabase JavaScript client from esm.sh.
+Serve `dist/` with any static web server. Netlify runs tests and the static build,
+then publishes `dist/`. Tests and documentation are excluded from the deployed
+bundle. The repository root remains the source of truth.
 
-## Explore Rainlight City (new: walkable 2D RPG)
+- `game.js`: existing chapter, award, voucher and persistence logic; UI overlays.
+- `world-core.js`: world geometry, collision, movement and packet validation.
+- `world.js`: Canvas scene, camera, individual sprite drawing, NPC and input logic.
+- `multiplayer.js`: encrypted ephemeral movement, presence and peer timeouts.
+- `world.css`: scene HUD, responsive controls, dialogue and overlay styling.
+- `assets/*.webp`: generated transparent atlases, drawn as separate scene entities.
+- `tests/*.test.cjs`: save compatibility, full chapter/rewards, concurrency,
+  collision reachability and encrypted transport regression tests.
+- `docs/VALIDATION.md`: release checks and their limits.
 
-Begin or resume a case to enter the **walkable city overworld**. Move with **WASD** or **arrow keys**, and press **E** / **Space** near glowing NPCs to talk. On touchscreens use the D-pad and **TALK** button. The city includes the Nightjar, Lantern Market, Signal Station, Token House, and field-note locations. NPC interactions open the existing shared chapter quests or reward shop.
+## Artwork
 
-Walking coordinates are stored **per detective in this browser only**, not synced across devices. Supabase still synchronizes the *shared investigations, puzzle answers, coins, and vouchers*; this version is not a real-time multiplayer movement engine. When editing the site in future, preserve `world.js` / `world.css` and the `world` integration in `game.js`.
-
-## Cozy Mystery v2
-
-The walking map is the primary full-width screen. Case, notes and rewards are lightweight in-game overlays rather than dashboard panels. Keyboard WASD/arrows and touch controls are supported. Character locations currently remain local to each player's browser; shared case progress still uses Supabase.
+The two atlases were generated for this project from the supplied Nightjar visual
+reference, then encoded as WebP for delivery. Each atlas has a 3 × 2 grid with
+transparent cells. Buildings, Jill, blonde Marta, the Owl, trees, lamps, café
+furniture, flowers and the journal board are rendered separately. Original full
+reference art is not included in the production bundle.

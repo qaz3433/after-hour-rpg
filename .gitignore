@@ -5,3 +5,7 @@
 *.pem
 *.key
 .DS_Store
+
+
+.openai/
+dist/

@@ -1,165 +1,93 @@
-/* After Hours — Walkable Rainlight City · chapter-one overworld */
+/* The town is composed from independent depth-sorted entities, never a flat image. */
 (() => {
 'use strict';
-const T=40, CW=36, CH=25, W=CW*T, H=CH*T;
-let VIEW_W=860,VIEW_H=520;
-const storageKey=a=>'afterhours_world_v2_'+a;
-const START={x:18*T,y:16.4*T};
-const STAGES={
- prologue:{label:'The missing invitation',hint:'Find the Nightjar and talk to the owl detective.',target:'nightjar'},
- mind:{label:'Act I · Read between the lines',hint:'Visit the Nightjar to begin the personality questions.',target:'nightjar'},
- culture:{label:'Act II · Two home towns',hint:'Find the market guide near the Lantern Market.',target:'market'},
- puzzle:{label:'Act III · The signal',hint:'Meet the station keeper outside the old station.',target:'station'},
- finale:{label:'Case closed · A little promise',hint:'Visit the ticket shop and exchange a real-world voucher.',target:'rewards'}
+const G=window.AfterHoursGeometry,W=G.width,H=G.height;
+const stages={
+ prologue:['The missing invitation','Talk to the Owl at The Nightjar.','nightjar'],
+ mind:['Read between the lines','The Owl has questions for two detectives.','nightjar'],
+ culture:['Two home towns','Follow the bridge to the Lantern Market.','market'],
+ puzzle:['A signal for two','Find the keeper at Signal Station.','station'],
+ finale:['A little promise','Visit Token House to exchange your coins.','rewards']
 };
 const spots=[
- {id:'nightjar',x:8*T,y:10*T,name:'The Nightjar',person:'The Owl Keeper',kind:'cafe',stage:'mind',symbol:'☕',color:'#f0c487'},
- {id:'market',x:27*T,y:10*T,name:'Lantern Market',person:'The Market Guide',kind:'market',stage:'culture',symbol:'✿',color:'#e4a6ac'},
- {id:'station',x:28*T,y:17*T,name:'Signal Station',person:'The Station Keeper',kind:'station',stage:'puzzle',symbol:'⌁',color:'#a6cbd3'},
- {id:'rewards',x:8*T,y:17*T,name:'Token House',person:'The Ticket Clerk',kind:'shop',stage:'finale',symbol:'★',color:'#d9c68b'},
- {id:'notes',x:18*T,y:9.5*T,name:'Case Noticeboard',person:'A board full of theories',kind:'notes',symbol:'✎',color:'#a4b8df'},
- {id:'phone',x:21*T,y:18*T,name:'Old Telephone',person:'A line to your fellow detective',kind:'notes',symbol:'✆',color:'#9ed6cb'}
+ {id:'nightjar',x:490,y:555,name:'The Owl',place:'The Nightjar',art:5,symbol:'☕'},
+ {id:'market',x:1500,y:540,name:'Mila · Market guide',place:'Lantern Market',art:4,symbol:'✿'},
+ {id:'station',x:1430,y:1170,name:'Theo · Station keeper',place:'Signal Station',art:3,symbol:'⌁'},
+ {id:'rewards',x:620,y:1100,name:'The Ticket Owl',place:'Token House',art:5,symbol:'🎟'},
+ {id:'notes',x:835,y:755,name:'Shared field journal',place:'The riverside post',symbol:'✎'},
+ {id:'petals',x:785,y:480,name:'A pressed flower',place:'Beside the café',evidence:'petals',symbol:'✿',speech:'A violet flower slipped from the envelope. Its ribbon says: “Some stories need two points of view.”'},
+ {id:'receipt',x:1130,y:790,name:'A torn receipt',place:'Across the canal',evidence:'receipt',symbol:'▱',speech:'Two cups. One table. The time is circled: 11:47. Someone was waiting for both detectives.'},
+ {id:'seal',x:1600,y:735,name:'A little wax seal',place:'Lantern Lane',evidence:'seal',symbol:'✦',speech:'An owl stamped in burgundy wax. This invitation belongs at The Nightjar. Keep following your shared case.'},
+ {id:'cat',x:730,y:520,name:'Miso',place:'Professional café napper',symbol:'♡',speech:'Mrrp. Miso opens one eye, then curls up beside the warm café window. Even detectives can take a little break.'}
 ];
-const blocks=[
- {x:3*T,y:2*T,w:9*T,h:7*T},
- {x:23*T,y:2*T,w:9*T,h:7*T},
- {x:3*T,y:19*T,w:9*T,h:5*T},
- {x:24*T,y:19*T,w:9*T,h:5*T},
- {x:15*T,y:2*T,w:6*T,h:6*T}
-];
-let view=null, app=null, root=null, canvas=null, ctx=null, bg=null, pos=null, frame=0, last=0;
-let keys=new Set(), touches=new Set(), near=null, dialogue=null, alive=false, lastStore=0, movement=0;
+let app,root,canvas,ctx,bg,viewW=1100,viewH=700,pos,face='down',keys=new Set(),touches=new Map(),dialogue=null,frame,last=0,alive=false,steps=0,near=null,lastStore=0,peerDraw=null,observer,restingPos=null;
+const atlas=new Image();atlas.src='assets/nightjar-atlas.webp';
+const propsAtlas=new Image();propsAtlas.src='assets/town-props.webp';
+const crops=[[0,0,512,512],[512,0,512,512],[1024,0,512,512],[0,512,512,512],[512,512,512,512],[1024,512,512,512]];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const seed=(x,y)=>{let a=Math.sin(x*127.1+y*311.7)*43758.5453;return a-Math.floor(a)};
-const byId=id=>spots.find(s=>s.id===id);
-const objective=()=>STAGES[app.state.stage]||STAGES.prologue;
-const make=(tag,cls,txt)=>{let el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el};
-const path=(x,y)=> ((x>=14&&x<=21)||(y>=11&&y<=15)||(y>=9&&y<=10&&((x>=6&&x<=9)||(x>=25&&x<=29)))||(y>=16&&y<=18&&((x>=6&&x<=9)||(x>=26&&x<=30)))||(y>=16&&y<=18&&x>=14&&x<=21));
-function safe(x,y){
- if(x<18||y<24||x>W-18||y>H-25)return false;
- if(blocks.some(b=>x>b.x-8&&x<b.x+b.w+8&&y>b.y-10&&y<b.y+b.h+8))return false;
- if(x>16*T-10&&x<19*T+10&&y>12*T-10&&y<15*T+12)return false;
- return true;
+const seed=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
+const quest=()=>stages[app.state.stage]||stages.prologue;
+const evidence=()=>app.state.world?.evidence||[];
+const blocked=()=>!!document.querySelector('.modal-backdrop,.cozy-page-overlay');
+const keyFor=a=>'afterhours_world_v3_'+(app.mode==='online'?app.roomId:'local')+'_'+a;
+function readPos(a){try{const p=JSON.parse(localStorage.getItem(keyFor(a))||'null');if(p&&G.safe(p.x,p.y))return p;}catch{}return {...G.spawn[a]};}
+function remember(){if(!app||!pos)return;try{localStorage.setItem(keyFor(app.actor),JSON.stringify({...pos,facing:face}))}catch{}}
+function mount(el,current){
+ unmount();if(!el||!current.state)return;root=el;app=current;pos=readPos(app.actor);face=pos.facing||'down';restingPos=readPos(app.actor==='jill'?'marta':'jill');
+ root.innerHTML=`<div class="night-game"><canvas id="ov-canvas" tabindex="0" aria-label="Rainlight City. Move with WASD or arrow keys. E to interact. J journal, B bag, Escape closes dialogs."></canvas>
+ <header class="night-header"><div class="night-brand">After Hours <span>☾</span><small>A DETECTIVE JOURNEY FOR TWO</small></div><nav aria-label="Game menu"><button data-ov-nav="case"><span>▤</span>Case</button><button data-ov-nav="bag"><span>♧</span>Bag</button><button data-ov-nav="shop"><span>🎟</span>Rewards</button><button data-ov-settings aria-label="Settings"><span>⚙</span>Menu</button></nav></header>
+ <aside class="night-quest"><small>CHAPTER 01 · THE MISSING INVITATION</small><strong id="ov-quest-title"></strong><span id="ov-quest-hint"></span><button data-ov-guide>Show me the way ↗</button></aside>
+ <div class="night-location" id="ov-location">THE NIGHTJAR <span>11:47 PM</span></div>
+ <div class="night-status"><span id="ov-connection"></span><span>${app.actor==='jill'?'Jill':'Marta'} · Lv ${1+Math.floor(app.state.xp[app.actor]/175)}</span><span>◈ ${app.state.coins[app.actor]} <small>coins</small></span><span>✦ ${app.state.xp[app.actor]} <small>XP</small></span><button ${app.mode==='local'?'data-action="switch-actor"':'data-action="modal-invite"'}>${app.mode==='local'?'⇄ Switch':'♡ Invite'}</button></div>
+ <div class="night-help">WASD / ↑↓←→ <b>Move</b> · E <b>Talk</b> · B <b>Bag</b></div>
+ <button id="ov-near" class="night-interact" data-ov-interact hidden></button>
+ <div class="night-touch" aria-label="Touch movement"><button data-dir="up" aria-label="Move up">↑</button><button data-dir="left" aria-label="Move left">←</button><button data-dir="down" aria-label="Move down">↓</button><button data-dir="right" aria-label="Move right">→</button></div>
+ <button class="night-touch-talk" data-ov-interact>Talk <small>E</small></button>
+ <section id="ov-dialogue" class="night-dialogue" role="dialog" aria-modal="true" aria-label="Character dialogue" hidden></section><div id="ov-whisper" role="status"></div></div>`;
+ canvas=root.querySelector('canvas');ctx=canvas.getContext('2d',{alpha:false});if(!ctx){root.textContent='Your browser needs Canvas 2D to explore Rainlight City.';return;}
+ resize();observer=new ResizeObserver(resize);observer.observe(root);
+ bg=document.createElement('canvas');bg.width=W;bg.height=H;const main=ctx;ctx=bg.getContext('2d');drawGround();ctx=main;
+ root.addEventListener('click',onClick);root.addEventListener('pointerdown',onDown);root.addEventListener('pointerup',onUp);root.addEventListener('pointercancel',onUp);root.addEventListener('lostpointercapture',onUp);
+ document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKeyUp);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',blur);
+ alive=true;last=performance.now();updateUI();frame=requestAnimationFrame(tick);
 }
-function remember(){
- try{localStorage.setItem(storageKey(app.actor),JSON.stringify({x:Math.round(pos.x),y:Math.round(pos.y)}))}catch{}
-}
-function mount(element,current){
- unmount();
- if(!element||!current?.state)return;
- app=current;root=element;
- let saved=null;try{saved=JSON.parse(localStorage.getItem(storageKey(app.actor))||'null')}catch{}
- pos={x:Number(saved?.x)||START.x,y:Number(saved?.y)||START.y};
- if(!safe(pos.x,pos.y))pos={...START};
- root.innerHTML='<div class="cozy-world">'
- +'<header class="cozy-game-top"><div class="cozy-game-logo">After Hours<span>.</span><small>JILL & MARTA’S LITTLE MYSTERY</small></div>'
- +'<nav class="cozy-game-buttons" aria-label="Game menu"><button class="cozy-icon-btn" data-ov-nav="case">☷ Case</button><button class="cozy-icon-btn" data-ov-nav="notes">✎ Notes</button><button class="cozy-icon-btn primary" data-ov-nav="shop">🎟 Rewards</button><button class="cozy-icon-btn" data-ov-settings aria-label="Settings">⚙</button></nav></header>'
- +'<div class="cozy-stage"><canvas id="ov-canvas" width="860" height="520" tabindex="0" aria-label="Move through Rainlight City using WASD or arrows. Press E to speak to a person."></canvas>'
- +'<div class="cozy-quest"><small>✦ CHAPTER 01 · CURRENT CLUE</small><strong id="ov-quest-title"></strong><span id="ov-quest-hint"></span></div>'
- +'<div class="cozy-compass" aria-hidden="true">☾</div><div id="ov-near" class="cozy-tip" aria-live="polite"></div><div id="ov-dialogue" class="cozy-dialogue" role="dialog" aria-label="NPC dialogue" hidden></div></div>'
- +'<footer class="cozy-foot"><div class="cozy-foot-help"><b>W A S D</b> or <b>↑ ← ↓ →</b> move &nbsp;·&nbsp; <b>E</b> talk<small>Your progress saves automatically ♡</small></div><div class="cozy-pad" aria-label="Touch movement controls"><button type="button" data-ov-dir="up" aria-label="Up">▲</button><div><button type="button" data-ov-dir="left" aria-label="Left">◀</button><button type="button" class="cozy-talk" data-ov-interact aria-label="Talk">TALK</button><button type="button" data-ov-dir="right" aria-label="Right">▶</button></div><button type="button" data-ov-dir="down" aria-label="Down">▼</button></div></footer></div>';
-
- canvas=root.querySelector('#ov-canvas');ctx=canvas.getContext('2d',{alpha:false});
- resizeCanvas();const display=ctx;bg=document.createElement('canvas');bg.width=W;bg.height=H;ctx=bg.getContext('2d');drawWorld();ctx=display;
- if(!ctx){root.textContent='This browser does not support the 2D canvas needed for the walking map.';return;}
- updateObjective();
- root.addEventListener('click',onClick);
- root.addEventListener('pointerdown',onPointerDown);
- root.addEventListener('pointerup',onPointerUp);
- root.addEventListener('pointercancel',onPointerUp);
- root.addEventListener('pointerleave',onPointerUp);
- document.addEventListener('keydown',onKeyDown);
- document.addEventListener('keyup',onKeyUp);
- window.addEventListener('blur',onBlur);
- window.addEventListener('resize',resizeCanvas);
- canvas.addEventListener('click',onMapClick);
- alive=true;last=performance.now();frame=requestAnimationFrame(tick);
-}
-function unmount(){
- if(alive)remember();
- alive=false;cancelAnimationFrame(frame);keys.clear();touches.clear();
- document.removeEventListener('keydown',onKeyDown);document.removeEventListener('keyup',onKeyUp);
- window.removeEventListener('blur',onBlur);
- window.removeEventListener('resize',resizeCanvas);
- if(canvas)canvas.removeEventListener('click',onMapClick);
- if(root){root.removeEventListener('click',onClick);root.removeEventListener('pointerdown',onPointerDown);root.removeEventListener('pointerup',onPointerUp);root.removeEventListener('pointercancel',onPointerUp);root.removeEventListener('pointerleave',onPointerUp)}
- root=null;canvas=null;ctx=null;bg=null;app=null;dialogue=null;near=null;
-}
-function updateObjective(){
- let q=objective(),t=root?.querySelector('#ov-quest-title'),h=root?.querySelector('#ov-quest-hint');
- if(t)t.textContent=q.label;if(h)h.textContent=q.hint;
-}
-function resizeCanvas(){if(!canvas)return;const mobile=window.innerWidth<700;VIEW_W=mobile?500:860;VIEW_H=mobile?650:520;canvas.width=VIEW_W;canvas.height=VIEW_H;}
-function onKeyDown(e){
- if(!alive||document.querySelector('.modal-backdrop,.cozy-page-overlay'))return;
- if(e.target.matches('input,textarea,select')||e.target.isContentEditable)return;
- const k=e.key.toLowerCase();
- if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e',' ','escape'].includes(k))e.preventDefault();
- if(k==='e'||k===' '){if(!e.repeat)interact();return;}
- if(k==='escape'){closeDialogue();return;}
- keys.add(k);
-}
-function onKeyUp(e){keys.delete(e.key.toLowerCase())}
-function onBlur(){keys.clear();touches.clear();remember()}
-function onPointerDown(e){let b=e.target.closest('[data-ov-dir]');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);touches.add(b.dataset.ovDir);b.classList.add('holding')}
-function onPointerUp(e){let b=e.target.closest('[data-ov-dir]');if(!b)return;touches.delete(b.dataset.ovDir);b.classList.remove('holding')}
-function onClick(e){
- const nav=e.target.closest('[data-ov-nav]');if(nav){app.onOpen(nav.dataset.ovNav);return;}
- if(e.target.closest('[data-ov-interact]')){interact();return;}
- if(e.target.closest('[data-ov-close]')){closeDialogue();return;}if(e.target.closest('[data-ov-settings]')){app.onSettings?.();return;}
-}
-function onMapClick(e){
- if(!alive||dialogue)return;
- let r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*VIEW_W/r.width,py=(e.clientY-r.top)*VIEW_H/r.height;
- let cam=camera(),w={x:px+cam.x,y:py+cam.y};
- let s=spots.find(s=>dist(s,w)<42&&dist(s,pos)<94);
- if(s)openDialogue(s);
-}
-function closest(){return spots.filter(s=>dist(s,pos)<92).sort((a,b)=>dist(a,pos)-dist(b,pos))[0]||null}
-function interact(){if(dialogue){closeDialogue();return;}let s=closest();if(s)openDialogue(s);else whisper('Walk closer to a glowing character, then press E.')}
-function whisper(msg){let el=root?.querySelector('#ov-near');if(!el)return;el.textContent=msg;el.classList.add('visible');setTimeout(()=>{if(alive&&!dialogue)updateNear()},2300)}
-function updateNear(){
- let el=root?.querySelector('#ov-near');if(!el||dialogue)return;
- near=closest();
- el.textContent=near?'[ E ]  TALK TO '+near.person.toUpperCase():'Follow the lantern-lit roads. Find clues around town.';
- el.classList.toggle('visible',!!near);
-}
-function closeDialogue(){dialogue=null;let el=root?.querySelector('#ov-dialogue');if(el){el.hidden=true;el.innerHTML=''}updateNear();canvas?.focus({preventScroll:true})}
-function openDialogue(s){
- dialogue=s.id;keys.clear();touches.clear();
- let el=root?.querySelector('#ov-dialogue');if(!el)return;
- let q=objective(),target=q.target===s.id,action=s.kind==='notes'?'notes':s.kind==='shop'?'shop':'case';
- let speech,cta='OPEN CASE FILE';
- if(s.id==='nightjar'){speech=app.state.stage==='prologue'?'An invitation vanished at 11:47. The first clue is hidden in the questions we ask each other.':'Welcome back. Every detective reveals something through their choices.'}
- else if(s.id==='market'){speech='Taiwan and Poland may be far apart, but a good clue can travel across continents. Ready for a culture challenge?'}
- else if(s.id==='station'){speech='The signal is broken in two. Neither of you can solve the cipher without the other half.'}
- else if(s.id==='rewards'){speech=app.state.stage==='finale'?'Case closed. Spend your hard-earned coins on coffee, drinks, and small adventures to share in person.':'My tokens are for detectives who finish their investigation. Come back after the final clue.';cta='VISIT TOKEN SHOP'}
- else if(s.id==='notes'||s.id==='phone'){speech='Send a theory, a joke, or a useful clue to your partner. Your field notes follow the shared case.';cta='OPEN FIELD NOTES'}
- let canGo= s.id==='rewards' ? app.state.stage==='finale' : s.kind==='notes'||target||(s.id==='nightjar'&&app.state.stage==='prologue');
- if(!canGo){speech+=' Your next clue is elsewhere: '+q.hint;cta='SEE CURRENT LEAD';action='case'}
- el.innerHTML='<div class="cozy-dialogue-top"><span class="cozy-npc-face">'+s.symbol+'</span><div><small>'+s.name.toUpperCase()+'</small><strong>'+s.person+'</strong></div><button class="cozy-close" type="button" data-ov-close aria-label="Close">×</button></div><p>'+speech+'</p><div class="cozy-dialogue-actions"><button type="button" data-ov-nav="'+action+'">'+cta+' ↗</button><button type="button" data-ov-close>Keep exploring</button></div>';
- el.hidden=false;
-}
-function camera(){return {x:clamp(pos.x-VIEW_W/2,0,W-VIEW_W),y:clamp(pos.y-VIEW_H/2,0,H-VIEW_H)}}
-function tick(time){
- if(!alive)return;
- const dt=Math.min(.06,(time-last)/1000||.016);last=time;
- let dx=0,dy=0;
- if(!dialogue&&!document.querySelector('.modal-backdrop,.cozy-page-overlay')){
- if(keys.has('a')||keys.has('arrowleft')||touches.has('left'))dx--;
- if(keys.has('d')||keys.has('arrowright')||touches.has('right'))dx++;
- if(keys.has('w')||keys.has('arrowup')||touches.has('up'))dy--;
- if(keys.has('s')||keys.has('arrowdown')||touches.has('down'))dy++;
- }
- if(dx||dy){
- let n=Math.hypot(dx,dy),speed=158,fx=dx/n*speed*dt,fy=dy/n*speed*dt;
- if(safe(pos.x+fx,pos.y))pos.x+=fx;
- if(safe(pos.x,pos.y+fy))pos.y+=fy;
- movement+=dt; if(time-lastStore>1000){remember();lastStore=time;}
- }
- renderMap(time,!!(dx||dy));if(!dialogue)updateNear();
- frame=requestAnimationFrame(tick);
+function unmount(){if(alive)remember();alive=false;cancelAnimationFrame(frame);observer?.disconnect();keys.clear();touches.clear();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKeyUp);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',blur);if(root){root.removeEventListener('click',onClick);root.removeEventListener('pointerdown',onDown);root.removeEventListener('pointerup',onUp);root.removeEventListener('pointercancel',onUp);root.removeEventListener('lostpointercapture',onUp);}root=null;canvas=null;ctx=null;app=null;dialogue=null;peerDraw=null;}
+function update(current){app={...app,...current};updateUI();}
+function updateUI(){if(!root)return;root.querySelector('#ov-quest-title').textContent=quest()[0];root.querySelector('#ov-quest-hint').textContent=quest()[1];const stats=root.querySelector('.night-status');if(stats){stats.querySelectorAll('span')[1].textContent=(app.actor==='jill'?'Jill':'Marta')+' · Lv '+(1+Math.floor(app.state.xp[app.actor]/175));stats.querySelectorAll('span')[2].innerHTML='◈ '+app.state.coins[app.actor]+' <small>coins</small>';stats.querySelectorAll('span')[3].innerHTML='✦ '+app.state.xp[app.actor]+' <small>XP</small>';}}
+function resize(){if(!canvas)return;const r=root.getBoundingClientRect(),scale=r.width<700?.83:Math.max(.9,Math.min(1.25,r.width/1250));viewW=r.width/scale;viewH=r.height/scale;const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx?.setTransform(dpr*scale,0,0,dpr*scale,0,0);}
+function blur(){keys.clear();touches.clear();remember();root?.querySelectorAll('.holding').forEach(b=>b.classList.remove('holding'));}
+function onDown(e){const b=e.target.closest('[data-dir]');if(!b||blocked()||dialogue)return;e.preventDefault();b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b.dataset.dir);b.classList.add('holding');}
+function onUp(e){touches.delete(e.pointerId);e.target.closest('[data-dir]')?.classList.remove('holding');}
+function onKeyUp(e){keys.delete(e.key.toLowerCase());}
+function onKey(e){if(!alive||blocked()||e.target.matches('input,textarea,select')||e.target.isContentEditable)return;const k=e.key.toLowerCase();if(dialogue){if(k==='escape'||k==='e'){e.preventDefault();if(!e.repeat)closeDialogue();}if(k==='tab'){const bs=[...root.querySelectorAll('#ov-dialogue button')];if(e.shiftKey&&document.activeElement===bs[0]){e.preventDefault();bs.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===bs.at(-1)){e.preventDefault();bs[0]?.focus();}}return;}
+ if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','e',' ','b','j'].includes(k))e.preventDefault();
+ if(e.repeat&&['e',' ','b','j'].includes(k))return;
+ if(k==='e'||k===' '){interact();return;}if(k==='b'||k==='j'){app.onOpen(k==='b'?'bag':'case');return;}keys.add(k);}
+function onClick(e){const b=e.target.closest('button');if(!b)return;if(b.dataset.ovNav){blur();app.onOpen(b.dataset.ovNav);}else if(b.hasAttribute('data-ov-settings'))app.onSettings();else if(b.hasAttribute('data-ov-close'))closeDialogue();else if(b.hasAttribute('data-ov-interact'))interact();else if(b.hasAttribute('data-ov-guide')){guideUntil=performance.now()+12000;whisper('Follow the golden trail to your next lead.');}else if(b.dataset.collect){const id=b.dataset.collect;closeDialogue();app.onCollect(id);}}
+function whisper(message){const el=root?.querySelector('#ov-whisper');if(!el)return;el.textContent=message;el.classList.add('show');setTimeout(()=>el.isConnected&&el.classList.remove('show'),3500);}
+function closest(){return spots.filter(s=>dist(s,pos)<100).sort((a,b)=>dist(a,pos)-dist(b,pos))[0];}
+function interact(){if(blocked())return;if(dialogue){closeDialogue();return;}const s=closest();if(s)openDialogue(s);else whisper('Walk closer to a character or a sparkling clue.');}
+function closeDialogue(){dialogue=null;const el=root?.querySelector('#ov-dialogue');if(el){el.hidden=true;el.innerHTML='';}canvas?.focus({preventScroll:true});}
+function openDialogue(s){dialogue=s.id;blur();const active=quest()[2]===s.id;let speech=s.speech,cta='',dest='case';
+ if(s.id==='nightjar'){speech=app.state.stage==='prologue'?'Welcome to The Nightjar, Jill and Marta. An invitation vanished at 11:47. Someone left two halves of a message. Shall we open the case together?':'Every choice tells a story. Answer for yourself, then guess what your partner would choose. The truth appears when both of you are ready.';cta=active?'Open the investigation':'Review the case';}
+ if(s.id==='market'){speech='A clue travelled from a Taiwanese night market to a Polish Christmas table. Take turns being the detective and the local guide.';cta=active?'Investigate the culture clues':'See the current lead';}
+ if(s.id==='station'){speech='One of you has the message. The other has the key. Share your clues in the field journal to unlock this old station.';cta=active?'Examine the lock':'See the current lead';}
+ if(s.id==='rewards'){speech=app.state.stage==='finale'?'You found the invitation! Turn your coins into a coffee, a drink, or a little adventure for your partner.':'A little promise is waiting at the end of your case. Your existing vouchers are always kept safe in your bag.';cta='Browse rewards';dest='shop';}
+ if(s.id==='notes'){speech='Leave your partner a clue, a theory, or a little hello. This journal travels with your shared case.';cta='Write a field note';dest='notes';}
+ const collected=s.evidence&&evidence().includes(s.evidence);
+ const el=root.querySelector('#ov-dialogue');el.innerHTML=`<div class="dialogue-portrait">${s.art!=null?`<span class="atlas-portrait portrait-${s.art}"></span>`:`<span>${s.symbol}</span>`}</div><div class="dialogue-copy"><small>${s.place}</small><h2>${s.name}</h2><p>${speech}</p><div class="dialogue-actions">${s.evidence?`<button data-collect="${s.evidence}" ${collected?'disabled':''}>${collected?'✓ In your bag':'Collect evidence'}</button>`:cta?`<button data-ov-nav="${dest}">${cta} →</button>`:''}<button data-ov-close>${s.id==='cat'?'Let Miso sleep':'Keep exploring'}</button></div></div><button class="dialogue-close" data-ov-close aria-label="Close dialogue">×</button>`;el.hidden=false;el.querySelector('button:not([disabled])')?.focus({preventScroll:true});}
+function camera(){return {x:clamp(pos.x-viewW*.5,-Math.max(0,(viewW-W)/2),Math.max(0,W-viewW)),y:clamp(pos.y-viewH*.60,-Math.max(0,(viewH-H)/2),Math.max(0,H-viewH))};}
+let guideUntil=0;
+function tick(now){if(!alive)return;const dt=Math.min((now-last)/1000,.05);last=now;let dx=0,dy=0;const held=new Set(touches.values());if(!dialogue&&!blocked()){dx=Number(keys.has('d')||keys.has('arrowright')||held.has('right'))-Number(keys.has('a')||keys.has('arrowleft')||held.has('left'));dy=Number(keys.has('s')||keys.has('arrowdown')||held.has('down'))-Number(keys.has('w')||keys.has('arrowup')||held.has('up'));}
+ const next=G.move(pos,dx,dy,dt),walking=dist(next,pos)>.01;pos=next;if(walking){steps+=dt;face=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}if(now-lastStore>1500){remember();lastStore=now;}
+ app.movement?.publish({...pos,facing:face,walking});const network=app.movement?.snapshot(now);let peer=network?.peer;
+ if(app.mode==='local'){const a=app.actor==='jill'?'marta':'jill';peer={...restingPos,actor:a,facing:'down',walking:false};}
+ if(peer){if(!peerDraw||peerDraw.actor!==peer.actor)peerDraw={...peer};const amount=1-Math.exp(-dt*13);peerDraw.x+=(peer.x-peerDraw.x)*amount;peerDraw.y+=(peer.y-peerDraw.y)*amount;peerDraw.walking=peer.walking;peerDraw.facing=peer.facing;}else peerDraw=null;
+ canvas.dataset.x=String(Math.round(pos.x));canvas.dataset.y=String(Math.round(pos.y));near=closest();const tip=root.querySelector('#ov-near');tip.hidden=!near||!!dialogue||blocked();tip.textContent=near?`E · ${near.evidence?'Inspect':near.id==='cat'?'Say hello to':'Talk to'} ${near.name}`:'';
+ root.querySelector('#ov-connection').textContent=app.mode==='local'?'● Same-device adventure':network?.status==='connected'?(peer?'● Together online':'◌ Waiting for your partner'):'◌ '+(network?.status==='unavailable'?'Movement unavailable':'Reconnecting…');
+ const closestPlace=G.buildings.slice().sort((a,b)=>dist(pos,{x:a.x+a.w/2,y:a.y+a.h})-dist(pos,{x:b.x+b.w/2,y:b.y+b.h}))[0];root.querySelector('#ov-location').innerHTML=closestPlace.label.toUpperCase()+' <span>11:47 PM</span>';
+ draw(now,walking);frame=requestAnimationFrame(tick);
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
 function fillRound(x,y,w,h,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.roundRect(x,y,w,h,r);ctx.fill()}
@@ -167,90 +95,6 @@ function oval(x,y,rx,ry,c){ctx.beginPath();ctx.fillStyle=c;ctx.ellipse(x,y,rx,ry
 function ball(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function line(x,y,x2,y2,color,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
 function textLabel(v,x,y,size=12,color='#fff1de'){ctx.fillStyle=color;ctx.textAlign='center';ctx.font='bold '+size+'px Georgia,serif';ctx.fillText(v,x,y)}
-function drawTile(x,y){
- let n=seed(x,y),isRoad=path(x,y),px=x*T,py=y*T;
- rect(px,py,T+1,T+1,isRoad?(n>.55?'#afa3a9':'#b5abb0'):(n>.5?'#76988e':'#80a092'));
- if(isRoad){
-  fillRound(px+3,py+5,34,31,5,n>.55?'#c3b8b7':'#beb4b6');
-  line(px+38,py+7,px+38,py+34,'#9f969d',1);
-  if(n>.78)fillRound(px+12,py+30,6,3,1,'#e4c9be');
- }else{
-  if(n>.2)line(px+8,py+12,px+12,py+19,'#548271',1.7);
-  if(n>.76){ball(px+24,py+15,3,'#f0b2bb');ball(px+30,py+15,3,'#ffdfcb');ball(px+28,py+20,3,'#ead0af')}
-  if(n<.18){ball(px+10,py+29,2,'#d4e2b0');ball(px+17,py+31,2,'#edc7c4')}
- }
-}
-function tree(x,y,n=1){
- const px=x*T+20,py=y*T+20;
- oval(px+2,py+25,22,9,'#5d8172');
- fillRound(px-5,py+2,10,30,4,'#7c746e');
- ball(px-10,py-3,17,n%2?'#95b1a4':'#9bb8a6');
- ball(px+10,py-7,20,n%2?'#a6bba9':'#9fb7a3');
- ball(px,py-24,19,'#b7cbb5');
- ball(px+10,py-27,7,'#cfdbbb');
- if(n%3===0){ball(px-15,py-5,6,'#f3bac6');ball(px+13,py-15,5,'#e7abbc')}
-}
-function lamp(x,y){
- const px=x*T+T/2,py=y*T+T/2;
- oval(px,py+25,18,6,'#5e7580');
- fillRound(px-3,py-8,6,40,2,'#5e6674');
- oval(px,py-18,11,12,'#f4d2a0');
- ball(px,py-18,18,'#f6d9a03c');
- fillRound(px-10,py-31,20,6,3,'#666274');
-}
-function building(b,roof,face,name,subtitle){
- const {x,y,w,h}=b;
- fillRound(x+9,y+16,w-5,h-8,12,'#565b70');
- fillRound(x,y+16,w,h-16,11,face);
- // roof with a soft gable and shingles
- ctx.beginPath();ctx.moveTo(x-19,y+54);ctx.lineTo(x+36,y-10);ctx.lineTo(x+w-36,y-10);ctx.lineTo(x+w+19,y+54);ctx.closePath();ctx.fillStyle=roof;ctx.fill();
- fillRound(x-20,y+44,w+40,17,6,'#65576e');
- for(let i=0;i<3;i++)line(x+38,y+3+i*11,x+w-38,y+3+i*11,'#ffffff20',3);
- fillRound(x+26,y+65,w-52,31,9,'#565569');
- fillRound(x+31,y+68,w-62,23,7,'#e9c7a1');
- textLabel(name,x+w/2,y+85,Math.min(15,240/name.length+2),'#725461');
- // lit shop windows
- for(const dx of [30,w-107]){
-  fillRound(x+dx,y+111,77,76,17,'#6f5b70');
-  fillRound(x+dx+7,y+117,63,63,13,'#f8cf9a');
-  line(x+dx+38,y+120,x+dx+38,y+179,'#aa7f82',5);
-  line(x+dx+8,y+150,x+dx+69,y+150,'#aa7f82',4);
-  fillRound(x+dx+10,y+177,57,8,3,'#775f72');
- }
- fillRound(x+w/2-26,y+h-65,52,65,15,'#735e74');
- fillRound(x+w/2-19,y+h-57,38,57,13,'#b38a90');
- ball(x+w/2+12,y+h-28,3,'#ffddaa');
- for(const dx of [15,w-15]){
-  fillRound(x+dx-12,y+h-26,24,23,5,'#a97b79');
-  ball(x+dx-5,y+h-34,12,'#739987');ball(x+dx+6,y+h-39,13,'#87ae91');
-  ball(x+dx-1,y+h-48,5,'#f4bdc6');
- }
-}
-function drawWorld(){
- for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)drawTile(x,y);
- for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){
-  const n=seed(x+317,y+127),isRoad=path(x,y);
-  if(!isRoad&&!blocks.some(b=>x*T>=b.x-T&&x*T<b.x+b.w+T&&y*T>=b.y-T&&y*T<b.y+b.h+T)&&n>.88)tree(x,y,Math.floor(n*100));
- }
- for(const [x,y] of [[13,10],[22,10],[13,16],[22,16],[17,18],[19,9]])lamp(x,y);
- building(blocks[0],'#956877','#c39b99','THE NIGHTJAR','CAFÉ / 11:47 PM');
- building(blocks[1],'#907791','#c6b0a4','LANTERN MARKET','TAIWAN × POLAND');
- building(blocks[2],'#a28274','#bfa897','TOKEN HOUSE','COFFEE · REWARDS');
- building(blocks[3],'#7194a2','#a9c4bc','SIGNAL STATION','ARCHIVE / CLOSED');
- building(blocks[4],'#758b87','#b2c4b9','TOWN HALL','RAINLIGHT');
- // fountain
- const fx=17.5*T,fy=13.4*T;
- oval(fx,fy+13,90,46,'#7c8896');
- oval(fx,fy+4,86,43,'#e1c8bb');
- oval(fx,fy,76,33,'#85b0b8');
- oval(fx,fy-3,58,23,'#a4c5ca');
- ball(fx,fy-19,15,'#f4d2b5');
- oval(fx,fy-28,10,6,'#f6e7d6');
- for(const [i,j] of [[-49,3],[36,9],[-2,13]])ball(fx+i,fy+j,3,'#d7e9e1');
- // noticeboard and telephone
- fillRound(18*T-19,9.5*T-39,38,40,5,'#a08282');fillRound(18*T-14,9.5*T-32,28,27,3,'#f1dec5');textLabel('?',18*T,9.5*T-13,21,'#6a6977');
- fillRound(21*T-12,18*T-35,24,35,5,'#708e91');ball(21*T,18*T-21,8,'#eed9ab');
-}
 function sprite(px,py,role,walking=false,dt=0,scale=1){
  ctx.save();ctx.translate(px,py);ctx.scale(scale,scale);
  let jill=role==='jill',skin=jill?'#f1c9ad':'#f7d9bd',hair=jill?'#55434b':'#b28a75',coat=jill?'#e5c49f':'#738aa7',trim=jill?'#9c7f70':'#e0b9aa';
@@ -295,36 +139,47 @@ function owl(px,py){
  ball(0,-14,3,'#f3d4b8');
  ctx.restore();
 }
-function drawSpot(s,time){
- const {x:px,y:py}=s,bob=Math.sin(time/360+s.x)*3;
- if(s.id==='nightjar')owl(px,py);
- else if(s.kind==='notes'){fillRound(px-15,py-30,30,39,5,'#a58b7d');fillRound(px-11,py-25,22,29,3,'#f1e1c6');textLabel('?',px,py-5,20,'#66677a')}
- else if(s.id==='phone'){fillRound(px-12,py-29,24,38,6,'#779b9e');fillRound(px-7,py-24,14,18,3,'#f8d9a5');ball(px,py+1,3,'#e7b5a7')}
- else sprite(px,py,s.id==='market'?'marta':'jill',false,0,.82);
- ball(px,py-117+bob,22,'#fff0d5');
- ball(px,py-117+bob,18,'#f2d5b2');
- textLabel(s.symbol,px,py-110+bob,21,'#716475');
- if(near?.id===s.id){ctx.strokeStyle='#fdf2cb';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(px,py+12,31,13,0,0,7);ctx.stroke()}
+function asset(index,x,y,w,h,sheet=atlas){if(!sheet.complete||!sheet.naturalWidth)return false;const c=crops[index],sx=sheet.naturalWidth/1536,sy=sheet.naturalHeight/1024;ctx.drawImage(sheet,c[0]*sx,c[1]*sy,c[2]*sx,c[3]*sy,x,y,w,h);return true;}
+function glow(x,y,r,color='#f8ba6660'){const g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#eeb86a00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
+function drawGround(){
+ rect(0,0,W,H,'#233e3e');
+ for(let y=0;y<H;y+=25)for(let x=0;x<W;x+=36){const n=seed(x,y);const road=(y>540&&y<785)||(x>390&&x<680&&y>450)||(x>1300&&x<1540&&y>415)||(y>930&&y<1080);if(road){fillRound(x+(y%50?12:0)+n*2,y+n*2,31+n*3,19+n*3,5+n*3,['#736a79','#716576','#80727d','#887b81'][Math.floor(n*4)]);line(x+5,y+2,x+25,y+2,'#e0b69a23',1);}else if(n>.65){line(x,y,x+3,y-5,'#466055',1);if(n>.92)ball(x,y,2,'#b793ba');}}
+ // A flowing canal, with solid embankments and explicit bridge openings.
+ rect(898,0,164,H,'#958696');rect(910,0,140,H,'#233f59');
+ for(let y=0;y<H;y+=18){line(922+seed(y,2)*30,y,1000+seed(y,8)*35,y,'#8ab3be25',2);}
+ for(const y of [595,960]){const h=y===595?110:90;fillRound(880,y,200,h,8,'#8b8293');for(let i=0;i<9;i++)line(885+i*23,y+4,885+i*23,y+h-4,'#d5b9a044',2);line(878,y,1082,y,'#c5adad',8);line(878,y+h,1082,y+h,'#c5adad',8);for(let i=0;i<6;i++){fillRound(880+i*40,y-9,9,17,2,'#52495c');fillRound(880+i*40,y+h-7,9,17,2,'#52495c');}}
+ // Garden edging and fallen petals are part of the floor, not obstacles.
+ for(const b of G.buildings){fillRound(b.x-15,b.y+b.h-20,b.w+30,55,8,'#746975');for(let i=0;i<30;i++){let x=b.x+seed(i,b.x)*b.w,y=b.y+b.h+seed(i,5)*90;oval(x,y,3,2,'#db9ba780');}}
 }
-function renderMap(time,walking){
- if(!ctx||!app)return;
- const cam=camera();
- rect(0,0,VIEW_W,VIEW_H,'#789a96');
- ctx.save();ctx.translate(-Math.round(cam.x),-Math.round(cam.y));
- if(bg)ctx.drawImage(bg,0,0);
- else drawWorld();
- for(const s of spots)drawSpot(s,time);
- sprite(pos.x,pos.y,app.actor,walking,movement*8,1);
- ctx.restore();
- const overlay=ctx.createLinearGradient(0,0,0,VIEW_H);overlay.addColorStop(0,'#29324e26');overlay.addColorStop(.7,'#27334d00');overlay.addColorStop(1,'#16293d35');ctx.fillStyle=overlay;ctx.fillRect(0,0,VIEW_W,VIEW_H);
- if(VIEW_W>600){fillRound(VIEW_W-167,VIEW_H-54,149,34,13,'#fff7e7e8');textLabel((app.actor==='jill'?'JILL':'MARTA')+' ✿ EXPLORING',VIEW_W-93,VIEW_H-32,12,'#5e6874')}
+function drawBuilding(b){oval(b.x+b.w/2+15,b.y+b.h,b.w*.48,35,'#111c2980');
+ if(asset(b.atlas,b.x,b.y,b.w,b.h)){if(b.id==='rewards'){fillRound(b.x+b.w*.14,b.y+b.h*.32,b.w*.72,b.h*.17,5,'#543743');textLabel('Token House',b.x+b.w/2,b.y+b.h*.43,22,'#f2d3a0');}return;}
+ fillRound(b.x+20,b.y+70,b.w-40,b.h-75,8,'#7a5b68');fillRound(b.x,b.y+90,b.w,65,8,'#793c50');textLabel(b.label,b.x+b.w/2,b.y+125,30,'#f5d3a0');
+ for(let x=b.x+45;x<b.x+b.w-45;x+=100){fillRound(x,b.y+180,65,130,30,'#f6b969');line(x+32,b.y+183,x+32,b.y+305,'#594558',7);line(x,b.y+240,x+65,b.y+240,'#594558',6);}fillRound(b.x+b.w/2-30,b.y+b.h-100,60,100,18,'#453745');}
+function drawProp(p){const {x,y}=p;oval(x+5,y+5,p.r*1.4,10,'#10222c66');
+ const spec={tree:[0,205,210],lamp:[1,155,155],bench:[2,150,110],table:[3,150,130],planter:[5,90,85]}[p.kind];if(spec&&asset(spec[0],x-spec[1]/2,y-spec[2]+10,spec[1],spec[2],propsAtlas))return;
+
+ if(p.kind==='tree'){fillRound(x-8,y-65,16,70,7,'#61505a');for(let i=0;i<28;i++){const a=seed(i,x)*Math.PI*2,r=seed(i,y)*55;ball(x+Math.cos(a)*r,y-90+Math.sin(a)*r,22,i%3===0?'#657a69':i%3===1?'#425f55':'#526e60');if(i%4===0){ball(x+Math.cos(a)*r,y-85+Math.sin(a)*r,6,'#c49ab0');ball(x+Math.cos(a)*r+5,y-78+Math.sin(a)*r,4,'#f0b7c2');}}}
+ if(p.kind==='lamp'){fillRound(x-4,y-105,8,110,3,'#34313e');fillRound(x-13,y-135,26,35,7,'#eac084');line(x-18,y-137,x+18,y-137,'#322e3a',6);line(x-12,y-104,x+12,y-104,'#322e3a',5);}
+ if(p.kind==='bench'){for(let i=0;i<4;i++)fillRound(x-40,y-45+i*10,80,7,3,'#ac7d68');line(x-30,y-40,x-30,y+6,'#30343b',6);line(x+30,y-40,x+30,y+6,'#30343b',6);}
+ if(p.kind==='table'){line(x-13,y-25,x-20,y+5,'#493e49',6);line(x+13,y-25,x+20,y+5,'#493e49',6);oval(x,y-30,35,18,'#a67c68');oval(x+9,y-33,9,4,'#e6cdb7');fillRound(x+4,y-44,10,10,2,'#e8d4c1');}
 }
-function miniMap(){
- const x=VIEW_W-135,y=15,s=3.2;
- rect(x-11,y-8,130,102,'rgba(9,19,31,.88)');
- for(let i=0;i<blocks.length;i++){let b=blocks[i];rect(x+b.x/T*s,y+b.y/T*s,b.w/T*s,b.h/T*s,'#7b7d84')}
- for(let p of spots)rect(x+p.x/T*s-2,y+p.y/T*s-2,5,5,p.color);
- rect(x+pos.x/T*s-3,y+pos.y/T*s-3,7,7,'#fff0bb');
+function person(x,y,role,walking,facing,time,label,small=false){const h=small?91:110,w=h*.78;oval(x,y+2,23,8,'#0c142875');const bob=walking?Math.sin(time/95)*2:Math.sin(time/800)*.5;ctx.save();if(facing==='left'){ctx.translate(x*2,0);ctx.scale(-1,1);}if(!asset(role==='jill'?3:4,x-w/2,y-h+bob,w,h)){sprite(x,y,role,walking,time/1000,.85);}ctx.restore();if(label){fillRound(x-36,y+12,72,22,11,'#172334dc');textLabel(label,x,y+27,12,'#f5ddbb');}}
+function drawSpot(s,time){if(s.art!=null){if(s.art===5){if(!asset(5,s.x-43,s.y-100,86,100))owl(s.x,s.y);}else person(s.x,s.y,s.art===3?'jill':'marta',false,'down',time,null,true);}
+ else if(s.id==='cat'){if(propsAtlas.complete&&propsAtlas.naturalWidth)return;oval(s.x,s.y-8,20,10,'#d3a789');ball(s.x+17,s.y-18,10,'#e6c3a3');ctx.beginPath();ctx.moveTo(s.x+10,s.y-23);ctx.lineTo(s.x+10,s.y-33);ctx.lineTo(s.x+18,s.y-25);ctx.fillStyle='#d3a789';ctx.fill();}
+ else if(s.evidence){if(evidence().includes(s.evidence))return;glow(s.x,s.y,40,'#f8c37470');textLabel(s.symbol,s.x,s.y-8+Math.sin(time/350)*3,25,'#ffe0a2');}
+ else{if(asset(4,s.x-48,s.y-92,96,100,propsAtlas))return;fillRound(s.x-4,s.y-25,8,28,2,'#684b50');fillRound(s.x-23,s.y-66,46,42,3,'#8f6559');fillRound(s.x-18,s.y-61,36,30,2,'#ebc99e');textLabel('✎',s.x,s.y-39,22,'#674851');}
+ if(s.id===quest()[2]){const y=s.y-125+Math.sin(time/400)*4;ball(s.x,y,15,'#ffe6b9');textLabel('!',s.x,y+6,20,'#704752');}
+ if(near?.id===s.id){ctx.strokeStyle='#eed3a3';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(s.x,s.y+4,30,12,0,0,Math.PI*2);ctx.stroke();}}
+function draw(time,walking){
+ const c=camera();rect(0,0,viewW,viewH,'#1c2c3c');ctx.save();ctx.translate(-c.x,-c.y);ctx.drawImage(bg,0,0);
+ if(time<guideUntil){const s=spots.find(s=>s.id===quest()[2]);let points=[pos];if((pos.x<900)!==(s.x<900))points.push({x:pos.x<900?855:1105,y:650},{x:s.x<900?855:1105,y:650});points.push({x:s.x,y:s.y+60});ctx.beginPath();ctx.moveTo(pos.x,pos.y);for(const p of points.slice(1))ctx.lineTo(p.x,p.y);ctx.strokeStyle='#f6d898b0';ctx.lineWidth=3;ctx.setLineDash([4,13]);ctx.stroke();ctx.setLineDash([]);}
+ const entities=[...G.buildings.map(b=>({y:b.y+b.h,draw:()=>drawBuilding(b)})),...G.props.map(p=>({y:p.y,draw:()=>drawProp(p)})),...spots.map(s=>({y:s.y,draw:()=>drawSpot(s,time)})),{y:pos.y,draw:()=>person(pos.x,pos.y,app.actor,walking,face,time,app.actor==='jill'?'Jill · you':'Marta · you')}];if(peerDraw)entities.push({y:peerDraw.y,draw:()=>person(peerDraw.x,peerDraw.y,peerDraw.actor,peerDraw.walking,peerDraw.facing,time,(peerDraw.actor==='jill'?'Jill':'Marta')+(app.mode==='local'?' · resting':''))});entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
+ for(const p of G.props.filter(p=>p.kind==='lamp'))glow(p.x,p.y-115,130);for(const b of G.buildings)glow(b.x+b.w/2,b.y+b.h-30,160,'#f5b55b25');
+ // Hanging café lights, each separate from architecture.
+ ctx.beginPath();ctx.moveTo(150,430);ctx.quadraticCurveTo(480,550,850,430);ctx.strokeStyle='#c5a28a';ctx.lineWidth=2;ctx.stroke();for(let i=0;i<15;i++){let t=i/14,x=150+700*t,y=430+240*t*(1-t);ball(x,y,3,'#ffe2ab');glow(x,y,18);}
+ // Slow, deterministic drifting fireflies. Reduced motion removes the drift.
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;for(let i=0;i<25;i++){const x=seed(i,42)*W+(!reduced?Math.sin(time/2000+i)*14:0),y=seed(i,99)*H;ball(x,y,1.5,'#f8daa686');}
+ ctx.restore();const v=ctx.createRadialGradient(viewW/2,viewH/2,viewW*.15,viewW/2,viewH/2,viewW*.75);v.addColorStop(0,'#10172700');v.addColorStop(1,'#10172780');ctx.fillStyle=v;ctx.fillRect(0,0,viewW,viewH);
 }
-window.AfterHoursWorld={mount,unmount};
+window.AfterHoursWorld={mount,unmount,update,snapshot:()=>pos?{...pos,facing:face,near:near?.id}:null};
 })();
