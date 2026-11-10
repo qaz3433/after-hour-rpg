@@ -116,3 +116,13 @@ canal railings, stone bridges, elm trees, bicycles and tulip pots.
 Dutch-inspired neighborhood, not a geographic replica. The case, NPC locations,
 player identities, save schema and rewards are retained. Bicycles participate
 in collision checks; both existing bridges remain walkable.
+
+## Minimal play interface
+The walking view shows only the next task (tap it to reveal the route), a Menu
+button and the nearby interaction. Touch devices also show direction buttons.
+Menu / M opens tasks, bag and vouchers, rewards, shared notes, player switching
+(or online invite), stats and settings. Keyboard B/J still open bag/case, E
+interacts and Escape closes overlays. Menus pause local movement without dropping
+the online connection. The chapter is finite: 3 mind rounds, 6 culture questions
+and 2 puzzles; estimated playtime is 20–40 minutes, longer with conversation,
+not a measured player average.
