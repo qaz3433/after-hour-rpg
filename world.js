@@ -41,7 +41,7 @@ function mount(el,current){
  unmount();if(!el||!current.state)return;root=el;app=current;pos=readPos(app.actor);face=pos.facing||'down';restingPos=readPos(app.actor==='jill'?'marta':'jill');
  root.innerHTML=`<div class="night-game"><canvas id="ov-canvas" tabindex="0" aria-label="Rainlight City. Move with WASD or arrow keys. E to interact. J journal, B bag, Escape closes dialogs."></canvas>
  <button class="night-menu-toggle" data-ov-menu aria-label="Open game menu"><span id="ov-connection" class="night-connection-dot" aria-hidden="true"></span>☰ <span>Menu</span></button>
- <button class="night-next-step" data-ov-guide title="Show the route to your next task"><span id="ov-quest-hint"></span><span aria-hidden="true">↗</span></button>
+ <button class="night-next-step" data-ov-guide title="Show the route to your next task"><span id="ov-quest-hint"></span><span aria-hidden="true">&gt;</span></button>
  <button id="ov-near" class="night-interact" data-ov-interact hidden></button>
  <div class="night-touch" aria-label="Touch movement"><button data-dir="up" aria-label="Move up">↑</button><button data-dir="left" aria-label="Move left">←</button><button data-dir="down" aria-label="Move down">↓</button><button data-dir="right" aria-label="Move right">→</button></div>
  <section id="ov-dialogue" class="night-dialogue" role="dialog" aria-modal="true" aria-label="Character dialogue" hidden></section><div id="ov-whisper" role="status"></div></div>`;
