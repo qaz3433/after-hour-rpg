@@ -9,6 +9,8 @@ const buildings=[
  {id:'rewards',x:200,y:875,w:340,h:260,label:'Token House',atlas:0}
 ];
 const props=[
+ {kind:'bicycle',x:390,y:530,r:25},{kind:'bicycle',x:850,y:750,r:25},
+ {kind:'bicycle',x:1550,y:785,r:25},
  ...[[210,535],[775,535],[1200,490],[1570,490],[200,1150],[550,1150],[1200,1140],[1630,1140]].map(([x,y])=>({kind:'planter',x,y,r:16})),
  {kind:'tree',x:120,y:540,r:19},{kind:'tree',x:810,y:300,r:19},
  {kind:'tree',x:1100,y:470,r:19},{kind:'tree',x:1640,y:530,r:19},

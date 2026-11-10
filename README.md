@@ -107,3 +107,12 @@ navy coat and burgundy scarf). The source photograph and contact details are not
 included. Jill uses `assets/jill-chibi.webp`, inspired by the supplied travel
 portrait: shoulder-length ombré hair, sunglasses, cobalt shirt, black pleated
 skirt, camera and coffee. Both personalized sprites are independent of NPC art.
+
+## Dutch canal-quarter scenery
+The town now uses separately rendered Dutch gabled shop groups, brick paving,
+canal railings, stone bridges, elm trees, bicycles and tulip pots.
+`assets/dutch-buildings.webp` and `assets/dutch-props.webp` are transparent
+3 × 2 atlases; the original character art remains separate. This is a fictional
+Dutch-inspired neighborhood, not a geographic replica. The case, NPC locations,
+player identities, save schema and rewards are retained. Bicycles participate
+in collision checks; both existing bridges remain walkable.

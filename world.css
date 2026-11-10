@@ -127,3 +127,7 @@ body{margin:0;background:#182432}button{cursor:pointer}button:focus-visible,canv
 
 /* Jill's travel outfit and portrait-inspired player artwork. */
 .landing-jill{background-image:url('assets/jill-chibi.webp');background-size:contain;background-position:center bottom}
+
+/* Dutch canal-quarter buildings are independent sprites, including the title view. */
+.landing-cafe{background-image:url('assets/dutch-buildings.webp')}
+.cozy-landing-scenery{background:radial-gradient(ellipse at 50% 80%,#8d7567,#233f4b 70%)}
