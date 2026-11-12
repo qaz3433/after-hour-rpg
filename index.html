@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>After Hours</title>
+<title>Dobranocka</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -365,7 +365,7 @@ ol.depth li b{font-size:19px}
 <canvas id="world" aria-label="A night-time canal street with a bench, two houses, a bookshop, a lantern bridge, a travel desk and a café. Use the left and right arrow keys to walk and E to go in."></canvas>
 
 <header class="hud">
-  <div class="brand"><span class="word">After Hours</span><span class="clocks" id="clocks"></span></div>
+  <div class="brand"><span class="word">Dobranocka</span><span class="clocks" id="clocks"></span></div>
   <div class="hud-r">
     <button class="pill" id="lanternPill" type="button" aria-label="Lanterns lit"></button>
     <button class="pill" id="mePill" type="button">How it works</button>
@@ -1282,7 +1282,7 @@ const HEAD = {
   desk:   () => ({k:'Plans', t:'Travel Desk', s:'Both clocks, our free times, and our plans.'}),
   cafe:   () => ({k:'Our journal', t:'Nightjar Café', s:'Everything that happened here, newest first.'}),
   jillHome: () => homeHead('jill'), martaHome: () => homeHead('marta'),
-  about:  () => ({k:'After Hours', t:'How this street works', s:'A slow, quiet street for two people, 7 hours apart.'})
+  about:  () => ({k:'Dobranocka', t:'How this street works', s:'A little goodnight street for two people, 7 hours apart.'})
 };
 function homeHead(p){ return p === ME ? {k:'Your house', t:'Your window', s:'Your door sign, three things from your week, and your letters.'} : {k:`${nameOf(p)}'s house`, t:`${nameOf(p)}'s window`, s:'Look around. Leave a stamp or a letter.'}; }
 
@@ -1822,8 +1822,8 @@ function showIntro(again){
   const taken = p => Store.mode === 'cloud' && pl[p] && pl[p] !== Store.uid;
   const full = taken('jill') && taken('marta');
   const known = !!ME && again;
-  ov.innerHTML = `<div class="intro" role="dialog" aria-labelledby="introTitle"><h1 id="introTitle">After Hours</h1>
-    <p class="lede">A slow, quiet street for Jill and Marta, 7 hours apart. Leave something at the end of your day. The other one finds it at the end of theirs.</p>
+  ov.innerHTML = `<div class="intro" role="dialog" aria-labelledby="introTitle"><h1 id="introTitle">Dobranocka</h1><p class="kicker" style="font-size:15px;color:#ffd28c;margin-top:-6px">a little goodnight · Polish</p>
+    <p class="lede">In Polish, “dobranocka” is a little goodnight story. Leave something before you sleep. The other one finds it later, in their own day.</p>
     <ul class="rules"><li>You see the answers when you have both answered.</li><li>No read receipts. No “last seen”. No streaks.</li><li>Put a sign on your door when you need time alone.</li><li>The bench by the river is private.</li></ul>
     ${full ? `<p class="note">This street belongs to Jill and Marta, and both have already walked in. You can look around, but you can't add anything.</p>` : known ? `<div class="row"><button class="btn" type="button" id="introClose">Back to the street</button></div>` : `<p class="muted">Who are you?</p><div class="whopick">${['jill', 'marta'].map(p => `<button type="button" class="whobtn" data-who="${p}" ${taken(p) ? 'disabled' : ''}><span data-portrait="${p}"></span><b>I'm ${P[p].name}</b><span class="small muted">${taken(p) ? 'Already here' : P[p].place}</span></button>`).join('')}</div><p class="small muted">${Store.mode === 'cloud' ? 'Your choice is remembered for your account.' : Store.mode === 'sup' ? 'This device will remember you. No account needed.' : 'Demo street: not connected, saved in this browser only.'}</p>`}</div>`;
   $$('[data-portrait]', ov).forEach(el => el.replaceWith(portrait(el.dataset.portrait)));
@@ -1878,7 +1878,7 @@ function sinceItems(since){
 }
 function showPostcard(items, since){
   const ov = $('#overlay'), tz = P[ME].tz;
-  ov.innerHTML = `<div class="postcard" role="dialog" aria-labelledby="pcTitle"><div class="stamp" aria-hidden="true">After<br>Hours</div><h2 id="pcTitle">While you were away</h2><p class="pm">Since ${esc(fmtDT(since, tz))} · it's ${esc(fmtT(now(), P[OTHER].tz))} for ${esc(nameOf(OTHER))} now</p>
+  ov.innerHTML = `<div class="postcard" role="dialog" aria-labelledby="pcTitle"><div class="stamp" aria-hidden="true" style="font-size:11px">☾<br>Dobra-<br>nocka</div><h2 id="pcTitle">While you were away</h2><p class="pm">Since ${esc(fmtDT(since, tz))} · it's ${esc(fmtT(now(), P[OTHER].tz))} for ${esc(nameOf(OTHER))} now</p>
     <ul class="pc-list">${items.map(i => `<li><span>${esc(i.text)}</span><button class="btn ghost small" type="button" data-go="${i.place}">Go</button></li>`).join('')}</ul>
     <div class="row"><button class="btn" type="button" id="pcClose">Go to the street</button></div></div>`;
   ov.hidden = false;
@@ -1941,7 +1941,7 @@ function supConnect(cfg, room){
 function showSetup(){
   setupOpen = true;
   const ov = $('#overlay');
-  ov.innerHTML = `<div class="intro" role="dialog" aria-labelledby="setupTitle"><h1 id="setupTitle">After Hours</h1>
+  ov.innerHTML = `<div class="intro" role="dialog" aria-labelledby="setupTitle"><h1 id="setupTitle">Dobranocka</h1>
     <p class="lede">Set up your street. Jill does this once. Marta only needs the link afterwards.</p>
     <ul class="rules"><li>In Supabase, run the setup SQL once in the SQL Editor.</li><li>Paste the Project URL and the publishable key below.</li><li>Send the link you get to Marta. No account needed for her.</li></ul>
     <div><label class="lbl" for="setup-url">Project URL</label><input id="setup-url" type="url" placeholder="https://abcdefg.supabase.co" autocomplete="off"></div>
