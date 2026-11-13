@@ -426,6 +426,7 @@ ol.depth li b{font-size:19px}
 <header class="hud">
   <div class="brand"><span class="word">Dobranocka</span><span class="clocks" id="clocks"></span></div>
   <div class="hud-r">
+    <button class="pill" id="musicPill" type="button" hidden></button>
     <button class="pill" id="todayPill" type="button" hidden></button>
     <button class="pill" id="lanternPill" type="button" aria-label="Lanterns lit"></button>
     <button class="pill" id="mePill" type="button">How it works</button>
@@ -1615,6 +1616,7 @@ function updateHUD(){
   $('#lanternPill').innerHTML = `${ICON.lantern}<span>${n}<span class="lw"> lanterns</span></span>`;
   $('#lanternPill').setAttribute('aria-label', `${n} lanterns lit. Go to the bridge.`);
   const tp = $('#todayPill'); if (ME){ const td = todayOf(ME), pr = td && todayPreset(td.key); tp.hidden = false; tp.innerHTML = pr ? `<span aria-hidden="true">${pr[1]}</span><span class="lw"> ${esc(pr[2])}</span>` : `<span aria-hidden="true">☀︎</span><span class="lw"> Set today</span>`; tp.setAttribute('aria-label', pr ? `Today: ${pr[2]}. Change it.` : 'Share what kind of day you are having'); } else tp.hidden = true;
+  const mp = $('#musicPill'); if (ME && spConnected()){ mp.hidden = false; mp.innerHTML = UI.music ? `<span aria-hidden="true">⏸</span><span class="lw"> Street music</span>` : `<span aria-hidden="true">🎵</span><span class="lw"> Street music</span>`; mp.setAttribute('aria-label', UI.music ? 'Pause the street music' : 'Play our playlist on your Spotify'); mp.setAttribute('aria-pressed', String(!!UI.music)); } else mp.hidden = true;
   $('#mePill').innerHTML = ME ? `<span class="dot" style="background:${P[ME].color}"></span>${esc(P[ME].name)}` : 'How it works';
   const bn = $('#banner');
   if (Store.mode === 'demo' && ME){ bn.hidden = false; bn.innerHTML = `<span><b>Demo.</b> Changes stay in this browser only.</span><button class="link" type="button" id="demoSwitch">Play as ${esc(nameOf(OTHER))}</button>`; }
@@ -1622,6 +1624,37 @@ function updateHUD(){
 }
 $('#banner').addEventListener('click', e => { if (e.target.id === 'demoSwitch') switchDemo(); });
 $('#lanternPill').addEventListener('click', () => { if (ME) goTo('bridge'); });
+/* street music: our playlist on your own Spotify, as background music */
+UI.music = false; let musicBusy = false;
+async function spStreetMusic(ctxUri, st){
+  let q = '';
+  if (!(st && st.device && st.device.id)){
+    const {data} = await spApi('/me/player/devices');
+    const d = data && (data.devices || []).find(x => x && x.id && !x.is_restricted);
+    if (!d){ const e = new Error('No active device'); e.status = 404; e.reason = 'NO_ACTIVE_DEVICE'; throw e; }
+    q = 'device_id=' + encodeURIComponent(d.id);
+  }
+  const n = Object.values(S.plsongs || {}).filter(x => x.added).length;
+  const body = {context_uri:ctxUri}; if (n > 1) body.offset = {position:Math.floor(Math.random() * n)};
+  try { await spApi('/me/player/play' + (q ? '?' + q : ''), {method:'PUT', body:JSON.stringify(body)}); }
+  catch(e){ if (e.status === 400 && body.offset){ delete body.offset; await spApi('/me/player/play' + (q ? '?' + q : ''), {method:'PUT', body:JSON.stringify(body)}); } else throw e; }
+  try { await spApi('/me/player/shuffle?state=true' + (q ? '&' + q : ''), {method:'PUT'}); } catch(e){}
+}
+$('#musicPill').addEventListener('click', async () => {
+  if (!ME || musicBusy) return;
+  if (!spConnected()) return toast('Connect Spotify first. Tap your name at the top right.');
+  const pid = spCfg().playlistId;
+  if (!pid){ toast('Make your playlist in the Café first.'); goTo('cafe'); return; }
+  if (!Object.values(S.plsongs || {}).some(x => x.added)) return toast('Your playlist is empty. Add songs with “+ Our playlist”.');
+  musicBusy = true;
+  const ctxUri = 'spotify:playlist:' + pid;
+  try {
+    let st = null; try { st = (await spApi('/me/player')).data; } catch(e){}
+    if (st && st.is_playing && st.context && st.context.uri === ctxUri){ await spApi('/me/player/pause', {method:'PUT'}); UI.music = false; toast('Street music paused.'); }
+    else { await spStreetMusic(ctxUri, st); UI.music = true; toast('Street music on ♪ Your playlist plays on your Spotify.'); }
+  } catch(e){ toast(spErrText(e)); }
+  finally { musicBusy = false; updateHUD(); }
+});
 $('#todayPill').addEventListener('click', () => { if (!ME) return; openPlace(ME + 'Home'); setTimeout(() => { const b = $('#sheetBody'); if (b) b.scrollTop = 0; const f = document.querySelector('[data-act="today-pick"]'); if (f) f.focus({preventScroll:true}); }, 60); });
 $('#mePill').addEventListener('click', () => { if (ME) openPlace('about'); });
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -2705,7 +2738,7 @@ function renderAbout(){
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
     <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
-    <li>Spotify (optional): search songs, play them on your own Spotify, and keep one playlist together.</li>
+    <li>Spotify (optional): search songs, play them on your own Spotify, keep one playlist together, and tap 🎵 at the top for street music.</li>
     <li>No read receipts. No “last seen”. No streaks. No timers. Nothing here needs a reply.</li></ul></div>
     <div class="sec"><h3>You are ${esc(nameOf(ME))}</h3>`;
   if (Store.mode === 'demo') h += `<p class="small muted">This is a demo. It is saved only in this browser.</p><div class="row"><button class="btn ghost small" type="button" data-act="demo-switch">Play as ${on}</button><button class="link" type="button" data-act="demo-reset">Reset the demo</button></div>`;
