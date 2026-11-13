@@ -392,6 +392,31 @@ ol.depth li b{font-size:19px}
 .sw{width:32px;height:32px;border-radius:50%;background:var(--c);border:2px solid rgba(29,32,51,.28);cursor:pointer;padding:0}
 .sw.on{outline:3px solid #c9772e;outline-offset:2px}
 .sw:focus-visible{outline:3px solid #2c4470;outline-offset:2px}
+.sp-player{position:fixed;z-index:9;left:16px;bottom:74px;width:min(380px,calc(100vw - 32px));background:rgba(10,12,28,.95);border:1px solid rgba(255,214,150,.35);border-radius:16px;padding:8px 10px 6px;box-shadow:0 14px 40px rgba(0,0,0,.5);color:#f6f2ea}
+.sp-player iframe{display:block;width:100%;border:0;border-radius:12px;background:#181818}
+.sp-head{display:flex;align-items:center;gap:10px;margin:0 2px 6px}
+.sp-t{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-app{color:#1ed760;font-weight:700;font-size:14px;white-space:nowrap}
+.sp-x{background:none;border:1px solid rgba(255,255,255,.3);color:#f6f2ea;border-radius:50%;width:30px;height:30px;font-size:18px;line-height:1;cursor:pointer;flex-shrink:0}
+.sp-note{font-size:12.5px;opacity:.75;margin:5px 2px 0}
+.sp-row{flex-wrap:wrap;gap:8px}
+@media (min-width:761px){.sp-note{display:none}}
+@media (max-width:760px){.sp-player{left:8px;right:8px;width:auto;bottom:auto;top:calc(62px + env(safe-area-inset-top))}body.sheet-open .sp-player{top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}body.sheet-open.has-player .sheet-body{padding-bottom:170px}}
+.sp-search{margin-bottom:6px}
+.sp-results{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sp-hit{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid rgba(29,32,51,.22);background:#fffdf8;border-radius:12px;padding:6px 10px;cursor:pointer;width:100%;color:#1f2235}
+.sp-hit:hover,.sp-hit:focus-visible{border-color:#1db954}
+.sp-hit img,.sp-noimg{width:40px;height:40px;border-radius:6px;flex-shrink:0;object-fit:cover;background:#e9e3d6;display:flex;align-items:center;justify-content:center}
+.sp-hit span{display:flex;flex-direction:column;min-width:0}
+.sp-hit b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-hit small{font-size:13.5px;color:#4b5066;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-card{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(30,185,84,.45);background:#f1fbf4;border-radius:14px;padding:12px 14px}
+.np-e{font-size:26px;line-height:1;color:#1a9c4a}
+.pl-line{display:flex;justify-content:space-between;gap:10px;font-size:15.5px;border-bottom:1px dashed rgba(29,32,51,.15);padding-bottom:4px}
+.pl-line span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-line small{color:#4b5066;white-space:nowrap}
+.sp-steps{padding-left:22px;margin:6px 0;display:flex;flex-direction:column;gap:4px}
+.sec code{font-size:13px;word-break:break-all;background:rgba(29,32,51,.07);padding:1px 4px;border-radius:4px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -534,7 +559,7 @@ const SIGNS = {
 };
 const KINDS = {call:'Video call', game:'Play a game', watch:'Watch together', trip:'Netherlands trip', other:'Something else'};
 const SLOTS = [
-  {k:'song',   label:'A song or video',      hint:'A song or video you liked this week. You can add a link.'},
+  {k:'song',   label:'A song or video',      hint:'A song or video you liked this week. Paste a Spotify link and it plays here.'},
   {k:'moment', label:'A moment from my day', hint:'Something from your day. You can add a photo.'},
   {k:'win',    label:'A small win',          hint:'Something you did well this week.'}
 ];
@@ -554,7 +579,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -1508,9 +1533,9 @@ function frame(ts){
   const o = other(me);
   const oVisible = signOf(o) !== 'recharging', homeX = placeById(o + 'Home').x + (o === 'jill' ? 36 : -36);
   const dist = Math.abs(player.x - homeX), dir = player.x >= homeX ? 1 : -1, push = oVisible ? clamp((130 - dist) / 130, 0, 1) * 80 : 0;
-  if (oVisible){ drawChar(c, o, homeX, feetY(homeX), o === 'jill' ? 1 : -1, 0, false, t + 1.3, nameOf(o), -dir * push * .55); statusBubble(c, homeX, feetY(homeX), o, -dir * push); }
+  if (oVisible){ drawChar(c, o, homeX, feetY(homeX), o === 'jill' ? 1 : -1, 0, false, t + 1.3, nameOf(o), -dir * push * .55); statusBubble(c, homeX, feetY(homeX), o, -dir * push); musicBubble(c, homeX, feetY(homeX), o, -dir * push); }
   drawChar(c, me, player.x, feetY(player.x), player.face, player.phase, player.moving, t, ME ? 'You' : nameOf(me), dir * push * .55);
-  if (ME) statusBubble(c, player.x, feetY(player.x), me, dir * push);
+  if (ME){ statusBubble(c, player.x, feetY(player.x), me, dir * push); musicBubble(c, player.x, feetY(player.x), me, dir * push); }
   c.restore();
   const vg = c.createRadialGradient(VW / 2, VH * .55, Math.min(VW, VH) * .35, VW / 2, VH * .55, Math.max(VW, VH) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.35)'); c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
   positionPrompt();
@@ -1654,7 +1679,7 @@ function renderSheet(fresh){
   pendingRender = false;
 }
 const body0 = $('#sheetBody');
-body0.addEventListener('input', e => { const t = e.target; if (t.id && t.type !== 'file') DR[t.id] = t.value; if (t.dataset && t.dataset.check !== undefined) updateChecker(t); });
+body0.addEventListener('input', e => { const t = e.target; if (t.id && t.type !== 'file') DR[t.id] = t.value; if (t.id === 'sp-q') spSearch(t.value); if (t.dataset && t.dataset.check !== undefined) updateChecker(t); });
 body0.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !sheetBusy()) renderSheet(); }, 450));
 body0.addEventListener('pointerdown', () => { sheetPointer = true; });
 window.addEventListener('pointerup', () => { if (sheetPointer){ sheetPointer = false; setTimeout(() => { if (pendingRender && !sheetBusy()) renderSheet(); }, 450); } });
@@ -1671,8 +1696,253 @@ const field = (id, label, control) => `<div><label class="lbl" for="${id}">${lab
 const tagChips = group => `<div><p class="lbl">Reply</p><div class="chips">${Object.entries(TAGS).map(([k, l]) => chip('tag', k, l, UI.tags[group] === k, `data-g="${group}"`)).join('')}</div></div>`;
 const tagPill = k => TAGS[k] ? `<span class="tag ${k === 'thoughts' ? 'thoughts' : ''}">${esc(TAGS[k])}</span>` : '';
 function safeLink(u){ u = String(u || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; }
+/* ---------- Spotify: play in a small floating player, or open the Spotify app ---------- */
+const SP_RE = /^(?:https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?(?:embed\/)?|spotify:)(track|album|playlist|episode|show|artist)[\/:]([A-Za-z0-9]{22})/i;
+function spotifyOf(u){ const m = SP_RE.exec(String(u || '').trim()); return m ? {type:m[1].toLowerCase(), id:m[2]} : null; }
+const isSpotifyLink = u => /^https?:\/\/(open\.spotify\.com|spotify\.link)\//i.test(u || '');
+const spUrl = sp => `https://open.spotify.com/${sp.type}/${sp.id}`;
+function spPlay(type, id, title){
+  const sp = spotifyOf(`spotify:${type}:${id}`); if (!sp) return;
+  let el = $('#spPlayer');
+  if (el && el.dataset.k === sp.type + ':' + sp.id) return;
+  if (!el){ el = document.createElement('div'); el.id = 'spPlayer'; el.className = 'sp-player'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Music player'); document.body.appendChild(el); }
+  el.dataset.k = sp.type + ':' + sp.id;
+  const h = sp.type === 'track' || sp.type === 'episode' ? 80 : 152;
+  el.innerHTML = `<div class="sp-head"><span class="sp-t">♪ ${esc(title || 'Music')}</span><a class="sp-app" href="${spUrl(sp)}" target="_blank" rel="noopener noreferrer">Open in Spotify</a><button type="button" class="sp-x" aria-label="Close the player">×</button></div>
+    <iframe title="Spotify player" src="https://open.spotify.com/embed/${sp.type}/${sp.id}?utm_source=generator&theme=0" height="${h}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+    <p class="sp-note">On a phone: a short preview. Tap “Open in Spotify” for the whole song.</p>`;
+  el.querySelector('.sp-x').onclick = spClose;
+  document.body.classList.add('has-player');
+}
+function spClose(){ const el = $('#spPlayer'); if (el) el.remove(); document.body.classList.remove('has-player'); }
 function safeImg(u){ return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u || '')) ? u : ''; }
 const ACT = {};
+/* ================= Spotify connection (optional; tokens stay on this device) ================= */
+const SPK = {tok:'dobra-sp-token', pkce:'dobra-sp-pkce'};
+const SP_SCOPES = 'user-read-currently-playing user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
+const SP_ID_RE = /^[A-Za-z0-9]{22}$/;
+const spRedirect = () => location.origin + location.pathname.replace(/index\.html$/, '');
+const spCfg = () => (S.meta && S.meta.spotify) || {};
+function spTok(){ try { return JSON.parse(localStorage.getItem(SPK.tok) || 'null'); } catch(e){ return null; } }
+function spSaveTok(t){ try { if (t) localStorage.setItem(SPK.tok, JSON.stringify(t)); else localStorage.removeItem(SPK.tok); } catch(e){} }
+function spConnected(){ const t = spTok(), id = spCfg().clientId; return !!(t && t.refresh && id && t.clientId === id); }
+const spShareOn = () => !!(S.priv.settings && S.priv.settings.spShare);
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function randStr(n){ const a = new Uint8Array(n * 2); crypto.getRandomValues(a); return b64url(a).replace(/[^A-Za-z0-9]/g, 'x').slice(0, n); }
+async function spConnect(){
+  const id = spCfg().clientId; if (!id) return toast('Add the Spotify Client ID first.');
+  if (!window.crypto || !crypto.subtle) return toast('Open the game from its https:// address to connect Spotify.');
+  const verifier = randStr(64), state = randStr(16);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  try { localStorage.setItem(SPK.pkce, JSON.stringify({verifier, state, clientId:id, redirect:spRedirect(), at:Date.now()})); } catch(e){ return toast('This browser blocks saving. Try another browser.'); }
+  const q = new URLSearchParams({response_type:'code', client_id:id, scope:SP_SCOPES, code_challenge_method:'S256', code_challenge:challenge, redirect_uri:spRedirect(), state});
+  location.href = 'https://accounts.spotify.com/authorize?' + q.toString();
+}
+async function spTokenReq(params){
+  const r = await fetch('https://accounts.spotify.com/api/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(params)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error(j.error_description || j.error || ('HTTP ' + r.status));
+  return j;
+}
+async function spHandleRedirect(){
+  let u; try { u = new URL(location.href); } catch(e){ return; }
+  const code = u.searchParams.get('code'), err = u.searchParams.get('error'), state = u.searchParams.get('state');
+  if (!state || (!code && !err)) return;
+  let pk = null; try { pk = JSON.parse(localStorage.getItem(SPK.pkce) || 'null'); } catch(e){}
+  if (!pk || pk.state !== state) return;
+  try { localStorage.removeItem(SPK.pkce); } catch(e){}
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch(e){}
+  if (err){ toast(err === 'access_denied' ? 'Spotify was not connected.' : 'Spotify said: ' + String(err).slice(0, 60)); return; }
+  try {
+    const j = await spTokenReq({client_id:pk.clientId, grant_type:'authorization_code', code, redirect_uri:pk.redirect, code_verifier:pk.verifier});
+    spSaveTok({access:j.access_token, refresh:j.refresh_token, exp:Date.now() + (j.expires_in || 3600) * 1000, clientId:pk.clientId});
+    toast('Spotify connected ♪');
+    spLoadMe(); refresh();
+  } catch(e){ toast('Spotify could not connect (' + String(e.message).slice(0, 80) + ').'); }
+}
+let spRefreshing = null;
+function spAccess(){
+  const t = spTok(); if (!t || !t.refresh) return Promise.reject(new Error('not-connected'));
+  if (t.exp - 60000 > Date.now()) return Promise.resolve(t.access);
+  if (!spRefreshing) spRefreshing = spTokenReq({grant_type:'refresh_token', refresh_token:t.refresh, client_id:t.clientId})
+    .then(j => { const n = Object.assign({}, spTok() || t, {access:j.access_token, refresh:j.refresh_token || t.refresh, exp:Date.now() + (j.expires_in || 3600) * 1000}); spSaveTok(n); return n.access; })
+    .catch(e => { if (/invalid_grant|revoked|invalid_client/i.test(e.message)) spSaveTok(null); throw e; })
+    .finally(() => { spRefreshing = null; });
+  return spRefreshing;
+}
+async function spApi(path, opt, retry){
+  opt = opt || {}; if (retry === undefined) retry = true;
+  const tok = await spAccess();
+  const headers = {'Authorization':'Bearer ' + tok}; if (opt.body) headers['Content-Type'] = 'application/json';
+  const r = await fetch('https://api.spotify.com/v1' + path, Object.assign({}, opt, {headers}));
+  if (r.status === 401 && retry){ const t = spTok(); if (t){ t.exp = 0; spSaveTok(t); } return spApi(path, opt, false); }
+  if (r.status === 204 || r.status === 202) return {status:r.status, data:null};
+  const data = await r.json().catch(() => null);
+  if (!r.ok){ const er = (data && data.error) || {}; const e = new Error(er.message || ('HTTP ' + r.status)); e.status = r.status; e.reason = er.reason || ''; throw e; }
+  return {status:r.status, data};
+}
+function spErrText(e){
+  if (!e) return 'Spotify did not answer.';
+  if (e.message === 'not-connected') return 'Connect Spotify first. Tap your name at the top right.';
+  if (e.status === 403 && e.reason === 'PREMIUM_REQUIRED') return 'This needs Spotify Premium. Use “Open in Spotify” instead.';
+  if (e.status === 403) return 'Spotify said no. Is your Spotify email on the app’s user list?';
+  if (e.status === 404 && /device/i.test(e.message + ' ' + e.reason)) return 'Open Spotify on your phone or computer first, then tap again.';
+  if (e.status === 429) return 'Spotify is busy. Try again in a minute.';
+  return 'Spotify: ' + String(e.message).slice(0, 80);
+}
+async function spLoadMe(){ try { const {data} = await spApi('/me'); const t = spTok(); if (t && data){ t.name = String(data.display_name || data.id || '').slice(0, 60); spSaveTok(t); if (UI.place) renderSheet(); } } catch(e){} }
+
+/* search inside the game */
+UI.sp = {items:[], busy:false, err:''};
+let spSearchTimer = 0, spSearchSeq = 0;
+function spSearch(q){
+  clearTimeout(spSearchTimer); q = String(q || '').trim();
+  if (q.length < 2){ spSearchSeq++; UI.sp.items = []; UI.sp.busy = false; UI.sp.err = ''; spRenderResults(); return; }
+  spSearchTimer = setTimeout(async () => {
+    const seq = ++spSearchSeq; UI.sp.busy = true; spRenderResults();
+    try {
+      const {data} = await spApi('/search?' + new URLSearchParams({q, type:'track', limit:'8'}).toString());
+      if (seq !== spSearchSeq) return;
+      UI.sp.items = ((data && data.tracks && data.tracks.items) || []).filter(t => t && SP_ID_RE.test(t.id || '')).map(t => { const im = ((t.album && t.album.images) || []).slice(-1)[0]; return {id:t.id, name:String(t.name || ''), artists:(t.artists || []).map(a => a.name).join(', '), img:im && /^https:\/\/i\.scdn\.co\//.test(im.url || '') ? im.url : ''}; });
+      UI.sp.err = UI.sp.items.length ? '' : 'Nothing found. Try other words.';
+    } catch(e){ if (seq === spSearchSeq){ UI.sp.items = []; UI.sp.err = spErrText(e); } }
+    finally { if (seq === spSearchSeq){ UI.sp.busy = false; spRenderResults(); } }
+  }, 380);
+}
+function spResultsHTML(){
+  const R = UI.sp;
+  if (R.busy) return `<p class="small muted">Searching…</p>`;
+  if (R.err) return `<p class="small muted">${esc(R.err)}</p>`;
+  return R.items.map(t => `<button type="button" class="sp-hit" data-act="sp-pick" data-id="${t.id}" data-name="${esc(t.name)}" data-artists="${esc(t.artists)}">${t.img ? `<img src="${esc(t.img)}" alt="" width="40" height="40" loading="lazy">` : `<span class="sp-noimg" aria-hidden="true">♪</span>`}<span><b>${esc(t.name)}</b><small>${esc(t.artists)}</small></span></button>`).join('');
+}
+function spRenderResults(){ const el = document.getElementById('sp-results'); if (el) el.innerHTML = spResultsHTML(); }
+function spSearchBox(){
+  const cfg = spCfg();
+  if (!cfg.clientId) return '';
+  if (!spConnected()) return `<p class="small muted">Connect Spotify to search for songs here. <button class="link" type="button" data-act="sp-connect">Connect Spotify</button></p>`;
+  return `<div class="sp-search">${field('sp-q', 'Search Spotify', `<input id="sp-q" type="text" inputmode="search" maxlength="80" placeholder="Song or artist" autocomplete="off" enterkeyhint="search">`)}<div id="sp-results" class="sp-results">${spResultsHTML()}</div></div>`;
+}
+ACT['sp-pick'] = b => {
+  const id = b.dataset.id; if (!SP_ID_RE.test(id || '')) return;
+  DR['f-title'] = (b.dataset.name + (b.dataset.artists ? ' — ' + b.dataset.artists : '')).slice(0, 120);
+  DR['f-link'] = 'https://open.spotify.com/track/' + id;
+  DR['sp-q'] = ''; UI.sp.items = []; UI.sp.err = '';
+  renderSheet(); toast('Song added below. Tap Share when ready.');
+};
+ACT['sp-connect'] = () => spConnect();
+
+/* play on your own Spotify (phone, computer, speaker) */
+async function spPlayMine(type, id){
+  const sp = spotifyOf(`spotify:${type}:${id}`); if (!sp) return;
+  const uri = `spotify:${sp.type}:${sp.id}`, body = JSON.stringify(sp.type === 'track' || sp.type === 'episode' ? {uris:[uri]} : {context_uri:uri});
+  try { await spApi('/me/player/play', {method:'PUT', body}); toast('Playing on your Spotify ♪'); }
+  catch(e){
+    if (e.status === 404){
+      try {
+        const {data} = await spApi('/me/player/devices');
+        const d = data && (data.devices || []).find(x => x && x.id && !x.is_restricted);
+        if (d){ await spApi('/me/player/play?device_id=' + encodeURIComponent(d.id), {method:'PUT', body}); toast('Playing on ' + String(d.name || 'your device').slice(0, 30) + ' ♪'); return; }
+      } catch(e2){ return toast(spErrText(e2)); }
+      return toast('Open Spotify on your phone or computer first, then tap again.');
+    }
+    toast(spErrText(e));
+  }
+}
+ACT['sp-mine'] = b => spPlayMine(b.dataset.t, b.dataset.id);
+
+/* what I'm listening to (only if I turn it on, only while the game is open) */
+let npLast = '', npLastAt = 0, npBusy = false;
+function nowOf(who){ const d = S.nowplaying && S.nowplaying[who]; return d && d.id && d.title && now() - (d.at || 0) < 150000 ? d : null; }
+async function npTick(){
+  if (npBusy || !ME || !identified || !spShareOn() || !spConnected() || document.visibilityState !== 'visible') return;
+  npBusy = true;
+  try {
+    const {data} = await spApi('/me/player/currently-playing');
+    const it = data && data.item, playing = !!(data && data.is_playing && it && SP_ID_RE.test(it.id || ''));
+    if (!playing){ if (S.nowplaying[ME]) removeDoc('nowplaying', ME); npLast = ''; return; }
+    const type = it.type === 'episode' ? 'episode' : 'track';
+    const artist = type === 'episode' ? ((it.show && it.show.name) || '') : (it.artists || []).map(a => a.name).join(', ');
+    const k = type + ':' + it.id;
+    if (k !== npLast || now() - npLastAt > 90000){ npLast = k; npLastAt = now(); put('nowplaying', ME, {p:ME, type, id:it.id, title:String(it.name || '').slice(0, 100), artist:String(artist).slice(0, 100), at:now()}); }
+  } catch(e){} finally { npBusy = false; }
+}
+function npStop(){ npLast = ''; if (ME && S.nowplaying && S.nowplaying[ME]) removeDoc('nowplaying', ME); }
+setInterval(npTick, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') npStop(); else setTimeout(npTick, 800); });
+ACT['sp-share'] = () => {
+  if (!Store.privCol) return toast('Pick who you are first.');
+  const on = !spShareOn();
+  put('priv', 'settings', Object.assign({}, S.priv.settings || {}, {spShare:on})).then(ok => { if (!ok) return; if (on){ toast('On. ' + nameOf(OTHER) + ' sees the song above your character while the game is open.'); setTimeout(npTick, 300); } else { npStop(); toast('Off. Nothing is shared.'); } renderSheet(); });
+};
+function musicBubble(c, x, y, who, dx){
+  const np = nowOf(who); if (!np) return;
+  dx = dx || 0;
+  let t = np.title; if (t.length > 24) t = t.slice(0, 23) + '…';
+  const label = '♪ ' + t;
+  c.save(); c.font = '700 12px "Atkinson Hyperlegible", sans-serif';
+  const w = c.measureText(label).width + 20, bx = x + dx - w / 2, by = y - (todayOf(who) ? 200 : 170);
+  c.fillStyle = 'rgba(14,20,40,.94)'; rr(c, bx, by, w, 24, 12); c.fill();
+  c.strokeStyle = 'rgba(30,215,96,.75)'; c.lineWidth = 1.2; rr(c, bx, by, w, 24, 12); c.stroke();
+  c.fillStyle = '#e9fff1'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x + dx, by + 12.5); c.restore();
+}
+function nowPlayingHTML(owner){
+  const np = nowOf(owner); if (!np) return '';
+  const sp = spotifyOf(`spotify:${np.type}:${np.id}`); if (!sp) return '';
+  return `<div class="sec"><div class="np-card"><span class="np-e" aria-hidden="true">♪</span><div class="stack" style="gap:2px;flex:1;min-width:0"><p class="kicker">${esc(nameOf(owner))} is listening to</p><p class="tl">${esc(np.title)}</p>${np.artist ? `<p class="small muted">${esc(np.artist)}</p>` : ''}
+    <div class="row sp-row">${spConnected() ? `<button class="btn small" type="button" data-act="sp-mine" data-t="${sp.type}" data-id="${sp.id}">▶ Play on my Spotify</button>` : `<button class="btn small" type="button" data-act="sp-play" data-t="${sp.type}" data-id="${sp.id}" data-title="${esc(np.title)}">▶ Play here</button>`}<a class="btn ghost small" href="${spUrl(sp)}" target="_blank" rel="noopener noreferrer">Open in Spotify</a></div></div></div></div>`;
+}
+
+/* our shared playlist */
+const plUrl = () => spCfg().playlistId ? 'https://open.spotify.com/playlist/' + spCfg().playlistId : '';
+function plHas(uri){ return Object.values(S.plsongs || {}).some(x => x.uri === uri); }
+let plSyncing = false;
+async function plSync(onlyId){
+  const cfg = spCfg(); if (plSyncing || !cfg.playlistId || !spConnected() || !ME) return;
+  const owner = cfg.playlistOwner === ME;
+  const pend = Object.values(S.plsongs || {}).filter(x => !x.added && /^spotify:(track|episode):[A-Za-z0-9]{22}$/.test(x.uri || '') && (onlyId ? x._id === onlyId : owner && (x.by === ME || now() - (x.at || 0) > 30000)));
+  if (!pend.length) return;
+  plSyncing = true;
+  try {
+    await spApi('/playlists/' + encodeURIComponent(cfg.playlistId) + '/items', {method:'POST', body:JSON.stringify({uris:pend.slice(0, 50).map(x => x.uri)})});
+    for (const x of pend.slice(0, 50)) await put('plsongs', x._id, Object.assign({}, x, {added:true, addedAt:now()}));
+  } catch(e){ if (owner) toast('Could not add to the playlist: ' + spErrText(e)); }
+  finally { plSyncing = false; }
+}
+setInterval(() => { if (document.visibilityState === 'visible') plSync(); }, 60000);
+async function plAdd(type, id, title){
+  if (type !== 'track' && type !== 'episode') return toast('Only songs can go in the playlist.');
+  if (!SP_ID_RE.test(id || '')) return;
+  if (!spCfg().playlistId) return toast('Make your playlist first, in the Café.');
+  const uri = `spotify:${type}:${id}`; if (plHas(uri)) return toast('Already in your playlist ♪');
+  const rid0 = rid('pl_'), owner = spCfg().playlistOwner === ME;
+  const ok = await put('plsongs', rid0, {uri, title:String(title || '').slice(0, 120), by:ME, at:now(), added:false});
+  if (!ok) return;
+  toast(owner ? 'Adding to your playlist…' : 'Added. It shows in Spotify soon.');
+  await plSync(owner ? undefined : rid0);
+  const x = S.plsongs[rid0]; if (owner && x && x.added) toast('In your playlist ♪');
+}
+ACT['sp-addpl'] = b => plAdd(b.dataset.t, b.dataset.id, b.dataset.title);
+ACT['sp-mkpl'] = async () => {
+  if (!spConnected()) return toast('Connect Spotify first.');
+  if (spCfg().playlistId) return;
+  try {
+    const {data} = await spApi('/me/playlists', {method:'POST', body:JSON.stringify({name:`Dobranocka ☾ ${nameOf('jill')} & ${nameOf('marta')}`, description:'Songs from our little street.', public:false, collaborative:true})});
+    if (!data || !SP_ID_RE.test(data.id || '')) throw new Error('No playlist id');
+    await put('meta', 'spotify', Object.assign({}, spCfg(), {playlistId:data.id, playlistOwner:ME}));
+    toast('Playlist made ♪'); renderSheet();
+  } catch(e){ toast(spErrText(e)); }
+};
+function playlistHTML(){
+  const cfg = spCfg(), on = esc(nameOf(OTHER));
+  if (!cfg.clientId) return `<div class="sec"><h3>Our playlist</h3><p class="small muted">Connect Spotify (tap your name at the top right) to make a playlist you both add songs to.</p></div>`;
+  if (!cfg.playlistId) return `<div class="sec"><h3>Our playlist</h3><p class="small muted">One playlist for both of you. Add songs from any window post.</p>${spConnected() ? `<button class="btn small" type="button" data-act="sp-mkpl">Make our playlist</button>` : `<button class="btn ghost small" type="button" data-act="sp-connect">Connect Spotify</button>`}</div>`;
+  const songs = Object.values(S.plsongs || {}).sort((a, b) => b.at - a.at).slice(0, 15);
+  const owner = cfg.playlistOwner === ME;
+  return `<div class="sec"><h3>Our playlist ♪</h3>
+    <div class="row sp-row">${spConnected() ? `<button class="btn small" type="button" data-act="sp-mine" data-t="playlist" data-id="${cfg.playlistId}">▶ Play on my Spotify</button>` : ''}<a class="btn ghost small" href="${plUrl()}" target="_blank" rel="noopener noreferrer">Open in Spotify</a></div>
+    ${owner ? `<p class="small muted">So ${on} can open it too: in Spotify, open the playlist, tap ⋯ and “Invite collaborators”, and send ${on} the link once.</p>` : ''}
+    ${songs.length ? `<div class="stack" style="gap:6px;margin-top:8px">${songs.map(x => `<div class="pl-line"><span>♪ ${esc(x.title || 'A song')}</span><small>${esc(nameOf(x.by))}${x.added ? '' : ' · on its way'}</small></div>`).join('')}</div>` : `<p class="small muted">No songs yet. Tap “+ Our playlist” on a song in a window.</p>`}</div>`;
+}
 ACT.tag = b => { UI.tags[b.dataset.g] = b.dataset.v; renderSheet(); };
 
 /* ---------- bookshop ---------- */
@@ -2069,14 +2339,22 @@ function threadHTML(p){
 }
 function postPhoto(p){ if (!p.photoId) return ''; const ph = S.photos[p.photoId]; return ph && p.photoAt && ph.forAt === p.photoAt ? safeImg(ph.src) : ''; }
 function postContent(p){
-  if (p.kind === 'song'){ const link = safeLink(p.link); return `<p class="hand">${esc(p.title)}</p>${link ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the link</a>` : ''}`; }
+  if (p.kind === 'song'){
+    const link = safeLink(p.link), sp = spotifyOf(link);
+    let b = '';
+    if (sp && spConnected()) b = `<div class="row sp-row"><button class="btn small" type="button" data-act="sp-mine" data-t="${sp.type}" data-id="${sp.id}">▶ Play on my Spotify</button>${spCfg().playlistId && sp.type === 'track' ? (plHas('spotify:track:' + sp.id) ? `<span class="small muted">♪ In our playlist</span>` : `<button class="btn ghost small" type="button" data-act="sp-addpl" data-t="${sp.type}" data-id="${sp.id}" data-title="${esc(p.title)}">+ Our playlist</button>`) : ''}<a class="btn ghost small" href="${spUrl(sp)}" target="_blank" rel="noopener noreferrer">Open in Spotify</a><button class="link" type="button" data-act="sp-play" data-t="${sp.type}" data-id="${sp.id}" data-title="${esc(p.title)}">Mini player</button></div>`;
+    else if (sp) b = `<div class="row sp-row"><button class="btn small" type="button" data-act="sp-play" data-t="${sp.type}" data-id="${sp.id}" data-title="${esc(p.title)}">▶ Play here</button><a class="btn ghost small" href="${spUrl(sp)}" target="_blank" rel="noopener noreferrer">Open in Spotify</a></div>`;
+    else if (isSpotifyLink(link)) b = `<div class="row sp-row"><a class="btn ghost small" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open in Spotify</a></div>`;
+    else if (link) b = `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the link</a>`;
+    return `<p class="hand">${esc(p.title)}</p>${b}`;
+  }
   if (p.kind === 'moment'){ const src = postPhoto(p); return `${src ? `<img class="photo" src="${src}" alt="A photo from ${esc(nameOf(p.owner))}'s day">` : ''}${p.text ? `<p class="hand">${nl(p.text)}</p>` : ''}`; }
   return `<p class="hand">${nl(p.text)}</p>`;
 }
 function postForm(kind, p){
   const it = p || {}, ed = !!p, slot = SLOTS.find(x => x.k === kind) || {};
   let f = `<p class="small muted">${esc(slot.hint || '')}</p>`;
-  if (kind === 'song') f += field('f-title', 'Song or video', `<input id="f-title" type="text" maxlength="120" value="${esc(it.title || '')}">`) + field('f-link', 'Link (optional)', `<input id="f-link" type="url" maxlength="400" placeholder="https://" value="${esc(it.link || '')}">`);
+  if (kind === 'song') f += spSearchBox() + field('f-title', 'Song or video', `<input id="f-title" type="text" maxlength="120" value="${esc(it.title || '')}">`) + field('f-link', 'Link (optional). A Spotify link plays right here.', `<input id="f-link" type="text" inputmode="url" maxlength="400" placeholder="https://open.spotify.com/…" value="${esc(it.link || '')}">`);
   if (kind === 'moment'){
     const pv = UI.home.photo.f, cur = !pv && !UI.home.photoRemoved && ed ? postPhoto(it) : '', shown = pv ? safeImg(pv) : cur;
     f += field('f-text', 'What happened', `<textarea id="f-text" rows="3" maxlength="500">${esc(it.text || '')}</textarea>`)
@@ -2141,6 +2419,7 @@ function renderHome(owner){
   let h = '';
   if (mine){
     h += todayMineHTML();
+    if (spConnected()) h += `<div class="sec"><div class="row between"><span>♪ Show what I'm listening to</span><button class="btn ghost small" type="button" data-act="sp-share" aria-pressed="${spShareOn()}">${spShareOn() ? 'On · turn off' : 'Off · turn on'}</button></div>${spShareOn() && nowOf(ME) ? `<p class="small muted">${esc(nameOf(OTHER))} sees: ♪ ${esc(nowOf(ME).title)}</p>` : ''}</div>`;
     h += `<div class="sec"><div class="row between"><span>👕 Clothes for your character</span><button class="btn ghost small" type="button" data-act="go" data-v="wardrobe">Open the wardrobe</button></div></div>`;
     h += `<div class="sec"><h3>Your door sign</h3><div class="signs">${Object.entries(SIGNS).map(([k, s]) => `<button type="button" class="sign${sign === k ? ' on' : ''}" data-act="sign" data-v="${k}" aria-pressed="${sign === k}"><span><b>${esc(s.label)}</b><span class="small muted">${esc(s.meaning)}</span></span></button>`).join('')}</div><p class="small muted">You both know what each sign means, so nobody has to guess.</p></div>`;
     const fk = UI.home.formKind && !UI.home.editId ? UI.home.formKind : null;
@@ -2151,6 +2430,7 @@ function renderHome(owner){
     h += composer();
   } else {
     h += todayTheirsHTML(owner);
+    h += nowPlayingHTML(owner);
     const s = SIGNS[sign];
     h += `<div class="sec"><div class="signbig"><p class="kicker">On the door</p><p class="n">${esc(s.label)}</p><p class="small">${esc(s.meaning)}</p></div></div>`;
     const any = SLOTS.some(x => slots[x.k]);
@@ -2251,7 +2531,7 @@ ACT['post-save'] = async () => {
   const post = ed ? Object.assign({}, ed) : {owner:ME, kind, at:t};
   delete post._id; delete post.legacy; delete post.key; delete post.hasPhoto;
   post.tag = UI.tags.post || 'none';
-  if (kind === 'song'){ post.title = val('f-title').trim(); const raw = val('f-link').trim(); post.link = safeLink(raw); if (!post.title) return toast('Write the name of the song or video.'); if (raw && !post.link) return toast('The link needs to start with https://'); }
+  if (kind === 'song'){ post.title = val('f-title').trim(); let raw = val('f-link').trim(); const spu = /^spotify:/i.test(raw) && spotifyOf(raw); if (spu) raw = spUrl(spu); post.link = safeLink(raw); if (!post.title) return toast('Write the name of the song or video.'); if (raw && !post.link) return toast('The link needs to start with https://'); }
   else post.text = val('f-text').trim();
   if (kind === 'win' && !post.text) return toast('Write the win first.');
   if (kind === 'moment'){
@@ -2404,7 +2684,7 @@ function journal(){
 function renderCafe(){
   const ev = journal(), tz = P[ME].tz;
   const since = lastSeen(), items = since ? sinceItems(since) : [];
-  let h = '';
+  let h = playlistHTML();
   if (items.length) h += `<div class="sec"><h3>Since your last visit</h3>${items.map(i => `<div class="row between"><span>${esc(i.text)}</span><button class="btn ghost small" type="button" data-act="go" data-v="${i.place}">Go</button></div>`).join('')}</div>`;
   if (!ev.length) return h + `<p class="muted">Your journal fills up by itself: answered cards, plans, places and window posts.</p>`;
   let day = ''; h += `<div class="sec">`;
@@ -2425,6 +2705,7 @@ function renderAbout(){
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
     <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
+    <li>Spotify (optional): search songs, play them on your own Spotify, and keep one playlist together.</li>
     <li>No read receipts. No “last seen”. No streaks. No timers. Nothing here needs a reply.</li></ul></div>
     <div class="sec"><h3>You are ${esc(nameOf(ME))}</h3>`;
   if (Store.mode === 'demo') h += `<p class="small muted">This is a demo. It is saved only in this browser.</p><div class="row"><button class="btn ghost small" type="button" data-act="demo-switch">Play as ${on}</button><button class="link" type="button" data-act="demo-reset">Reset the demo</button></div>`;
@@ -2433,11 +2714,48 @@ function renderAbout(){
     <div class="row"><button class="btn ghost small" type="button" data-act="copy-link">Copy the link</button><button class="link" type="button" data-act="switch-me">Change who I am on this device</button></div>
     <p class="small muted">Anyone with this link can open your street. Only send it to ${on}.</p>`;
   else h += `<p class="small muted">Signed in. Everything except the bench is shared with ${on}.</p>${Store.isOwner ? `<p class="small muted">To invite ${on}, share this page with them from its page on Claude and give them permission to edit, not only view. They'll need to sign in, then pick their name.</p><div class="row"><button class="link" type="button" data-act="reset-who">Reset who's who</button></div>` : ''}`;
-  h += `</div><div class="sec"><h3>Little reminders</h3><p class="small muted">Numbers on the buttons and the “While you were away” card only show new things. Turn them off if you prefer to look around on your own. This is only for you. ${on} can't see it.</p>
+  h += `</div>` + spotifySetupHTML() + `<div class="sec"><h3>Little reminders</h3><p class="small muted">Numbers on the buttons and the “While you were away” card only show new things. Turn them off if you prefer to look around on your own. This is only for you. ${on} can't see it.</p>
     <div class="row"><button class="btn ghost small" type="button" data-act="quiet-toggle" aria-pressed="${quietMode()}">${quietMode() ? 'Reminders are off · turn on' : 'Reminders are on · turn off'}</button></div>`;
   return h + `<div class="row"><button class="link" type="button" data-act="show-intro">Show the start screen</button></div></div>`;
 }
-ACT['quiet-toggle'] = () => { if (!Store.privCol) return toast('Pick who you are first.'); const q = !quietMode(); put('priv', 'settings', {quiet:q}).then(ok => { if (ok){ toast(q ? 'Reminders off. No numbers, no postcard.' : 'Reminders on.'); updateBar(); renderSheet(); } }); };
+function spotifySetupHTML(){
+  const cfg = spCfg(), on = esc(nameOf(OTHER)), t = spTok();
+  let h = `<div class="sec"><h3>Spotify</h3>`;
+  if (!cfg.clientId){
+    h += `<p class="small muted">Optional. Search songs here, play them on your own Spotify, share what you listen to, and keep one playlist together. One person sets this up once and needs Spotify Premium.</p>
+      <ol class="sp-steps small">
+        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a>, log in, and tap “Create app”.</li>
+        <li>Name it “Dobranocka”. For “Redirect URI”, paste this exactly:</li></ol>
+      ${field('sp-redir', 'Redirect URI', `<input id="sp-redir" type="text" readonly value="${esc(spRedirect())}">`)}
+      <div class="row"><button class="btn ghost small" type="button" data-act="sp-copy-redir">Copy it</button></div>
+      <ol class="sp-steps small" start="3">
+        <li>Tick “Web API”, agree, and save.</li>
+        <li>Open “User Management” and add ${on}'s name and Spotify email.</li>
+        <li>Copy the “Client ID” and paste it here:</li></ol>
+      ${field('sp-cid', 'Client ID', `<input id="sp-cid" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers">`)}
+      <div class="row"><button class="btn small" type="button" data-act="sp-cid-save">Save</button></div>
+      <p class="small muted">The Client ID is not a password. It is safe to keep here. Your Spotify login stays on your own phone or computer.</p>`;
+  } else if (!spConnected()){
+    h += `<p class="small muted">Spotify is set up for this street. Connect your own Spotify account on this device.</p><div class="row"><button class="btn small" type="button" data-act="sp-connect">Connect my Spotify</button></div>
+      <p class="small muted">If Spotify says no, ask the person who set it up to add your Spotify email under “User Management”.</p>`;
+  } else {
+    h += `<p class="small">Connected${t && t.name ? ' as <b>' + esc(t.name) + '</b>' : ''} on this device.</p>
+      <div class="row between"><span class="small">♪ Show what I'm listening to</span><button class="btn ghost small" type="button" data-act="sp-share" aria-pressed="${spShareOn()}">${spShareOn() ? 'On · turn off' : 'Off · turn on'}</button></div>
+      <p class="small muted">Off unless you turn it on. Only while the game is open. ${on} sees the song name, never the time.</p>
+      <div class="row"><button class="link" type="button" data-act="sp-disconnect">Disconnect Spotify on this device</button></div>`;
+  }
+  if (cfg.clientId) h += `<p class="small muted" style="margin-top:6px">Redirect URI: <code>${esc(spRedirect())}</code> · <button class="link" type="button" data-act="sp-cid-reset">Change the Client ID</button></p>`;
+  return h + `</div>`;
+}
+ACT['sp-copy-redir'] = () => copyText(spRedirect(), 'Copied. Paste it into Spotify.');
+ACT['sp-cid-save'] = () => {
+  const v = val('sp-cid').trim();
+  if (!/^[0-9a-f]{32}$/i.test(v)) return toast('That does not look like a Client ID. It has 32 letters and numbers.');
+  put('meta', 'spotify', Object.assign({}, spCfg(), {clientId:v, redirect:spRedirect()})).then(ok => { if (ok){ clearDR('sp-cid'); toast('Saved. Now tap “Connect my Spotify”.'); renderSheet(); } });
+};
+ACT['sp-cid-reset'] = () => { put('meta', 'spotify', Object.assign({}, spCfg(), {clientId:''})).then(ok => { if (ok){ spSaveTok(null); npStop(); renderSheet(); } }); };
+ACT['sp-disconnect'] = () => { npStop(); spSaveTok(null); if (S.priv.settings && S.priv.settings.spShare) put('priv', 'settings', Object.assign({}, S.priv.settings, {spShare:false})); toast('Spotify disconnected on this device.'); renderSheet(); };
+ACT['quiet-toggle'] = () => { if (!Store.privCol) return toast('Pick who you are first.'); const q = !quietMode(); put('priv', 'settings', Object.assign({}, S.priv.settings || {}, {quiet:q})).then(ok => { if (ok){ toast(q ? 'Reminders off. No numbers, no postcard.' : 'Reminders on.'); updateBar(); renderSheet(); } }); };
 /* ---------- wardrobe sheet ---------- */
 function wardPreview(){
   const c = document.createElement('canvas'); c.width = 320; c.height = 380; c.className = 'ward-mirror'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Your character in these clothes');
@@ -2481,6 +2799,7 @@ ACT['ward-save'] = () => {
   const d = wardNorm(UI.ward.d);
   put('outfits', ME, Object.assign({p:ME, at:now()}, d)).then(ok => { if (ok){ UI.ward.d = wardNorm(d); toast('Looking good! Your character is updated on the street.'); renderSheet(); } });
 };
+ACT['sp-play'] = b => spPlay(b.dataset.t, b.dataset.id, b.dataset.title);
 ACT['demo-switch'] = () => switchDemo();
 ACT['demo-reset'] = () => { Demo.data = demoSeed(); Demo.save(); COLS.forEach(c => Demo.notify(c)); Demo.notify(Store.privCol); toast('Demo reset.'); };
 ACT['reset-who'] = () => { put('meta', 'players', {}).then(ok => { if (ok){ ME = OTHER = null; closeSheet(); maybeIdentify(true); } }); };
@@ -2688,6 +3007,7 @@ function showSetup(){
 }
 function restorePlace(data){ if (data && data.place) setTimeout(() => { if (ME) openPlace(data.place); }, 600); }
 function start(data){
+  spHandleRedirect();
   resize(); window.addEventListener('resize', resize);
   if (data && typeof data.x === 'number') player.x = data.x;
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({x:player.x, place:UI.place}));
