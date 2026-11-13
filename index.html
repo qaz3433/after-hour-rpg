@@ -356,6 +356,30 @@ ol.depth li b{font-size:19px}
 .postcard .pm{font-size:15.5px;color:#4f463b}
 .toast{font-size:17px}
 @media (max-width:760px){.sheet{width:auto}}
+.sheet-body > *{flex-shrink:0}
+.fri-weather{font-size:24px;margin:2px 0}
+.batt{display:inline-flex;gap:2px;vertical-align:middle;margin-right:4px}
+.batt i{width:10px;height:15px;border-radius:2px;background:#e3d9c5;display:inline-block}
+.batt i.on{background:#3c9a5a}
+.stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:480px){.stickers{grid-template-columns:repeat(2,1fr)}}
+.stk{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:1.5px solid var(--line);border-radius:12px;background:var(--ink-2);cursor:pointer;font-size:14px;text-align:center;line-height:1.25}
+.stk span:first-child{font-size:30px;line-height:1}
+.stk.on{border-color:#d98f3c;background:#fff1d2;box-shadow:0 0 0 2px rgba(242,182,97,.35)}
+.cheer{display:flex;gap:12px;align-items:flex-start;background:#fff7e6;border:1px solid #efd29a;border-radius:14px;padding:12px 14px}
+.cheer-e{font-size:42px;line-height:1}
+.cheer-t{font-weight:700;font-size:17px}
+.cheer-pop{position:relative;overflow:hidden;text-align:center;padding:22px 16px 18px;border-radius:18px;background:linear-gradient(180deg,#fff4da,#ffe0ad);border:1px solid #efc983;display:flex;flex-direction:column;gap:6px;align-items:center}
+.pop-e{font-size:72px;line-height:1;display:inline-block;animation:popIn .8s cubic-bezier(.2,1.6,.4,1)}
+.pop-t{font-family:var(--display);font-size:26px;color:#181a2b}
+.conf{position:absolute;top:-24px;font-size:18px;animation:confFall 2.6s ease-in forwards}
+@keyframes popIn{from{transform:scale(.2) rotate(-25deg);opacity:0}}
+@keyframes confFall{to{transform:translateY(260px) rotate(260deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.pop-e,.conf{animation:none}}
+.thread{display:flex;flex-direction:column;gap:10px;border-left:3px solid #e2d6bf;padding:2px 0 2px 12px}
+.tmsg{display:flex;flex-direction:column;gap:2px}
+.tmsg .who{margin:0}
+.tmsg .tw{font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)}
 .pill,.word,.clocks{white-space:nowrap}
 @media (max-width:520px){.hud{padding:10px}.brand{padding:6px 10px}.word{font-size:21px}.clocks{font-size:14px}.pill{padding:6px 10px;font-size:14.5px}.pill .lw{display:none}}
 </style>
@@ -519,7 +543,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -662,7 +686,7 @@ function demoSeed(){
 }
 
 /* ================= world ================= */
-const W = 2240, H = 600, BASE = 440, G = 458;
+const W = 2480, H = 600, BASE = 440, G = 458;
 const PLACES = [
   {id:'bench',     x:178,  x0:40,   x1:300,  top:250, prompt:'Sit on the bench'},
   {id:'jillHome',  x:470,  x0:400,  x1:540,  top:150, prompt:''},
@@ -670,7 +694,8 @@ const PLACES = [
   {id:'bridge',    x:1040, x0:870,  x1:1210, top:225, prompt:'Look at the lanterns'},
   {id:'desk',      x:1325, x0:1220, x1:1430, top:150, prompt:'Open the Travel Desk'},
   {id:'martaHome', x:1590, x0:1520, x1:1660, top:140, prompt:''},
-  {id:'cafe',      x:1780, x0:1660, x1:1900, top:220, prompt:'Read our journal'}
+  {id:'cafe',      x:1780, x0:1660, x1:1900, top:220, prompt:'Read our journal'},
+  {id:'friday',    x:2340, x0:2255, x1:2425, top:214, prompt:'Friday Fighting!'}
 ];
 const placeById = id => PLACES.find(p => p.id === id);
 const HOUSES = [
@@ -950,7 +975,7 @@ function drawGarden(c){
 function drawSquare(c){
   c.fillStyle = '#2a2026'; c.fillRect(2156, 330, 8, 112);
   c.fillStyle = '#21342f'; ell(c, 2160, 316, 56, 46); c.fill(); c.fillStyle = '#284039'; ell(c, 2140, 300, 30, 24); c.fill();
-  lampPost(c, 2070);
+  lampPost(c, 2070); lampPost(c, 2452);
   if (unlocked(21)){
     const sx = 2005;
     c.fillStyle = '#7a4a2a'; c.fillRect(sx, 402, 110, 40); c.fillStyle = '#5b3520'; c.fillRect(sx, 438, 110, 4);
@@ -965,6 +990,43 @@ function drawBollards(c){ for (let x = 330; x < W - 40; x += 96){ if (x > 840 &&
 function drawBike(c, x){ c.strokeStyle = '#141320'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, 452, 9, 0, 7); c.moveTo(x + 34, 452); c.arc(x + 25, 452, 9, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x, 452); c.lineTo(x + 10, 438); c.lineTo(x + 22, 438); c.lineTo(x + 25, 452); c.moveTo(x + 10, 438); c.lineTo(x + 13, 452); c.lineTo(x + 25, 452); c.moveTo(x + 22, 438); c.lineTo(x + 21, 432); c.lineTo(x + 26, 431); c.moveTo(x + 9, 438); c.lineTo(x + 8, 434); c.stroke(); c.fillStyle = '#6b2f2a'; c.fillRect(x + 4, 432, 8, 2); }
 function cafeLights(c){ c.strokeStyle = 'rgba(30,28,40,.9)'; c.lineWidth = 1; const x0 = 1666, x1 = 1896; for (let seg = 0; seg < 3; seg++){ const a = x0 + seg * (x1 - x0) / 3, b = a + (x1 - x0) / 3; c.beginPath(); for (let k = 0; k <= 12; k++){ const u = k / 12, y = 330 + 14 * 4 * u * (1 - u); k ? c.lineTo(a + (b - a) * u, y) : c.moveTo(a, y); } c.stroke(); for (let k = 1; k < 8; k++){ const u = k / 8, y = 332 + 14 * 4 * u * (1 - u); c.save(); c.shadowColor = 'rgba(255,214,140,.9)'; c.shadowBlur = 8; c.fillStyle = '#ffe1a6'; c.beginPath(); c.arc(a + (b - a) * u, y, 2, 0, 7); c.fill(); c.restore(); } } }
 
+
+/* ---------- Friday Fighting stage ---------- */
+let FRIDAY_ON = false, friCheckT = -1;
+const WDN = {Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6, Sun:7};
+function fridayKey(p, ms){ const x = tzParts(ms || now(), P[p].tz); const d = new Date(Date.UTC(x.y, x.m - 1, x.d) + (5 - WDN[x.wd]) * D1); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; }
+function fridayLabel(k){ const [y, m, d] = k.split('-').map(Number); return new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', timeZone:'UTC'}).format(Date.UTC(y, m - 1, d)); }
+function fridayOpen(p){ const x = tzParts(now(), P[p].tz); return (x.wd === 'Fri' && x.h >= 15) || x.wd === 'Sat' || x.wd === 'Sun'; }
+function drawFridayStage(c){
+  const on = FRIDAY_ON, x0 = 2262, x1 = 2418, cx = (x0 + x1) / 2;
+  c.fillStyle = '#17161f'; c.fillRect(x0 + 2, 214, 4, BASE - 214); c.fillRect(x1 - 6, 214, 4, BASE - 214);
+  // curtain behind whoever stands on the stage
+  const cg = c.createLinearGradient(0, 312, 0, 432); cg.addColorStop(0, on ? '#9c2f35' : '#4a2530'); cg.addColorStop(1, on ? '#6e1f27' : '#2f1a22');
+  c.fillStyle = cg; c.fillRect(x0 + 10, 312, x1 - x0 - 20, 120);
+  c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 2; for (let x = x0 + 22; x < x1 - 12; x += 14){ c.beginPath(); c.moveTo(x, 314); c.quadraticCurveTo(x + 4, 372, x, 430); c.stroke(); }
+  c.fillStyle = on ? '#c9a24a' : '#5a5040'; c.fillRect(x0 + 10, 310, x1 - x0 - 20, 4);
+  c.fillStyle = '#4a3122'; c.fillRect(x0, BASE - 9, x1 - x0, 13); c.fillStyle = '#6b4a33'; c.fillRect(x0, BASE - 11, x1 - x0, 3);
+  // the sign, high above the characters
+  c.save(); if (on){ c.shadowColor = 'rgba(255,200,120,.8)'; c.shadowBlur = 26; }
+  c.fillStyle = on ? '#2d4378' : '#242b48'; rr(c, x0 + 8, 232, x1 - x0 - 16, 74, 9); c.fill(); c.restore();
+  c.strokeStyle = on ? '#ffd28c' : '#59647f'; c.lineWidth = 2.2; rr(c, x0 + 8, 232, x1 - x0 - 16, 74, 9); c.stroke();
+  txt(c, 'FRIDAY', cx, 258, 22, on ? '#ffe3ad' : '#8e98b3'); txt(c, 'FIGHTING!', cx, 285, 22, on ? '#ffe3ad' : '#8e98b3');
+  [x0 + 24, x1 - 24].forEach(sx => { c.save(); c.translate(sx, 270); c.fillStyle = on ? '#f6c454' : '#6b6f86'; c.beginPath();
+    for (let i = 0; i < 10; i++){ const r = i % 2 ? 3.6 : 8, a2 = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(a2) * r, Math.sin(a2) * r); } c.closePath(); c.fill(); c.restore(); });
+  // bunting
+  const cols = ['#e8536b','#f6c454','#5fb3a8','#93c4d6','#c79bd4','#f2b661'];
+  c.strokeStyle = 'rgba(20,18,30,.95)'; c.lineWidth = 1; c.beginPath();
+  for (let k = 0; k <= 20; k++){ const u = k / 20, x = x0 + 4 + (x1 - x0 - 8) * u, y = 214 + 12 * 4 * u * (1 - u); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  c.globalAlpha = on ? 1 : .45;
+  for (let k = 1; k < 12; k++){ const u = k / 12, x = x0 + 4 + (x1 - x0 - 8) * u, y = 214 + 12 * 4 * u * (1 - u); c.fillStyle = cols[k % cols.length]; c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x + 5, y); c.lineTo(x, y + 11); c.closePath(); c.fill(); }
+  c.globalAlpha = 1;
+  REFL.push({x:cx - 30, w:12}); if (on) REFL.push({x:cx + 30, w:12});
+}
+function drawFridayBulbs(c, t){
+  if (2262 > cam + view.visW + 40 || 2418 < cam - 40) return;
+  for (let i = 0; i < 12; i++){ const x = 2278 + i * 11.3, y = 308, a = reduceMotion ? .9 : .55 + .45 * Math.sin(t * 3 + i * 1.3);
+    c.fillStyle = `rgba(255,${200 + (i % 3) * 18},140,${a})`; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); }
+}
 function renderStatic(){
   offRes = clamp(view.scale * dpr, 1, 2.25);
   off.width = Math.ceil(W * offRes); off.height = Math.ceil(H * offRes);
@@ -972,7 +1034,7 @@ function renderStatic(){
   REFL.length = 0;
   drawSideCanal(c);
   HOUSES.forEach(h => drawHouse(c, h));
-  drawGarden(c); drawSquare(c);
+  drawGarden(c); drawSquare(c); drawFridayStage(c);
   if (unlocked(15)) cafeLights(c);
   drawStreet(c); drawBridge(c);
   drawBollards(c); lampPost(c, 1475); drawBike(c, 506); drawBike(c, 1906);
@@ -1171,7 +1233,8 @@ function update(dt){
 function frame(ts){
   const t = ts / 1000, dt = Math.min(.05, (ts - lastT) / 1000 || 0); lastT = ts;
   update(dt);
-  const sig = [Math.min(lanternCount(), 30) >= 3, unlocked(6), unlocked(10), unlocked(15), unlocked(21), unlocked(30), signOf('jill'), signOf('marta')].join('|');
+  const sig = [Math.min(lanternCount(), 30) >= 3, unlocked(6), unlocked(10), unlocked(15), unlocked(21), unlocked(30), signOf('jill'), signOf('marta'), FRIDAY_ON].join('|');
+  if (t - friCheckT > 30 || friCheckT < 0){ friCheckT = t; FRIDAY_ON = fridayOpen('jill') || fridayOpen('marta'); }
   if (sig !== lastSig){ lastSig = sig; staticDirty = true; }
   if (staticDirty) renderStatic();
   const c = ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1185,6 +1248,7 @@ function frame(ts){
   drawGarland(c, t);
   if (unlocked(10)) drawCat(c, t);
   if (unlocked(21)) drawSteam(c, t);
+  if (FRIDAY_ON) drawFridayBulbs(c, t);
   const me = ME || 'jill';
   const o = other(me);
   if (signOf(o) !== 'recharging'){ const homeX = placeById(o + 'Home').x + (o === 'jill' ? 36 : -36); drawChar(c, o, homeX, feetY(homeX), o === 'jill' ? 1 : -1, 0, false, t + 1.3, nameOf(o)); }
@@ -1234,24 +1298,27 @@ $('#prompt').addEventListener('click', () => { if (promptPlace) openPlace(prompt
 
 /* ================= UI ================= */
 const UI = {place:null, books:{tab:'pick', card:null, shuffle:0, showAll:false, choice:null, guess:null, order:null, editing:false, wtype:'open', wtier:1},
-  desk:{slots:[], kind:'call', showAvail:false, pinCat:'Food'}, bench:{step:0, e:null, route:null, breathing:false}, home:{edit:null, photo:{}, photoBusy:false, photoRemoved:false}, tags:{compose:'whenever', song:'none', moment:'none', win:'none', bench:'whenever'}, comp:{replyTo:null}};
+  desk:{slots:[], kind:'call', showAvail:false, pinCat:'Food'}, bench:{step:0, e:null, route:null, breathing:false}, home:{edit:null, formKind:null, editId:null, confirmDel:null, showOlder:{}, photo:{}, photoBusy:false, photoRemoved:false}, tags:{post:'none', compose:'whenever', song:'none', moment:'none', win:'none', bench:'whenever'}, comp:{replyTo:null}};
 const ICON = {
   bench:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M4 7.5h16M5 11v7M19 11v7M3 14.5h18"/></svg>',
   house:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V9l7-6 7 6v12M10 21v-5h4v5M8 11h2M14 11h2"/></svg>',
   book:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>',
   lantern:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M8.5 5h7M7 9c0-2.5 10-2.5 10 0v7c0 2.5-10 2.5-10 0zM8.5 20h7M12 10v5"/></svg>',
   globe:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+  star:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.5l-5.4 2.9 1.2-6L3.3 9.3l6.1-.7z"/></svg>',
   cup:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>'
 };
-const BAR = [['bench','bench','Bench'],['jillHome','house',"Jill's"],['books','book','Bookshop'],['bridge','lantern','Bridge'],['desk','globe','Travel Desk'],['martaHome','house',"Marta's"],['cafe','cup','Café']];
+const BAR = [['bench','bench','Bench'],['jillHome','house',"Jill's"],['books','book','Bookshop'],['bridge','lantern','Bridge'],['desk','globe','Travel Desk'],['martaHome','house',"Marta's"],['cafe','cup','Café'],['friday','star','Friday']];
 function updateBar(){
   const bar = $('#bar'); if (!ME){ bar.innerHTML = ''; return; }
   const badge = {};
   const tier = openTier();
   badge.books = cardList().filter(c => c.tier <= tier && ans(c.id, OTHER) && !ans(c.id, ME)).length;
+  badge.friday = fridayBadge();
   badge.desk = Object.values(S.plans).filter(p => p.by === OTHER && p.status === 'open').length;
   const seen = lastSeen();
-  badge[ME + 'Home'] = Object.values(S.letters).filter(l => l.to === ME && l.at > seen).length;
+  badge[ME + 'Home'] = Object.values(S.letters).filter(l => l.to === ME && l.at > seen).length + Object.values(S.wreplies).filter(r => r.owner === ME && r.by === OTHER && r.at > seen).length;
+  badge[OTHER + 'Home'] = Object.values(S.wreplies).filter(r => r.owner === OTHER && r.by === OTHER && r.at > seen).length;
   bar.innerHTML = BAR.map(([id, ic, label]) => { const mine = id === ME + 'Home'; const lab = mine ? 'My window' : label; return `<button type="button" data-go="${id}" ${UI.place === id ? 'aria-current="true"' : ''}>${ICON[ic]}<span>${esc(lab)}</span>${badge[id] ? `<span class="badge" aria-label="${badge[id]} new">${badge[id]}</span>` : ''}</button>`; }).join('');
 }
 $('#bar').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); });
@@ -1282,16 +1349,18 @@ const HEAD = {
   bridge: () => ({k:'What we built', t:'Lantern Bridge', s:'Each card you both answer lights a lantern. They stay lit.'}),
   desk:   () => ({k:'Plans', t:'Travel Desk', s:'Both clocks, our free times, and our plans.'}),
   cafe:   () => ({k:'Our journal', t:'Nightjar Café', s:'Everything that happened here, newest first.'}),
+  friday: () => ({k:'Every weekend', t:'Friday Fighting', s:'The work week is done. Close it, then cheer each other on.'}),
   jillHome: () => homeHead('jill'), martaHome: () => homeHead('marta'),
   about:  () => ({k:'Dobranocka', t:'How this street works', s:'A little goodnight street for two people, 7 hours apart.'})
 };
-function homeHead(p){ return p === ME ? {k:'Your house', t:'Your window', s:'Your door sign, three things from your week, and your letters.'} : {k:`${nameOf(p)}'s house`, t:`${nameOf(p)}'s window`, s:'Look around. Leave a stamp or a letter.'}; }
+function homeHead(p){ return p === ME ? {k:'Your house', t:'Your window', s:'Your door sign, the things you share, and your letters.'} : {k:`${nameOf(p)}'s house`, t:`${nameOf(p)}'s window`, s:'Look around. Leave a stamp or a letter.'}; }
 
 function openPlace(id){
   if (!ME) return;
   if (id === 'books'){ UI.books.card = null; UI.books.editing = false; const tier = openTier(); UI.books.tab = cardList().some(c => c.tier <= tier && ans(c.id, OTHER) && !ans(c.id, ME)) ? 'turn' : (UI.books.tab === 'write' ? 'write' : 'pick'); }
+  if (id === 'friday' && UI.place !== 'friday') friOpen();
   if (id === 'bench' && UI.place !== 'bench'){ UI.bench.step = 0; UI.bench.breathing = false; }
-  if ((id === 'jillHome' || id === 'martaHome') && UI.place !== id) UI.home.edit = null;
+  if ((id === 'jillHome' || id === 'martaHome') && UI.place !== id){ UI.home.edit = null; UI.home.formKind = null; UI.home.editId = null; UI.home.confirmDel = null; UI.home.photo = {}; UI.home.photoRemoved = false; }
   UI.place = id;
   const h = HEAD[id]();
   $('#sheetKicker').textContent = h.k; $('#sheetTitle').textContent = h.t; $('#sheetSub').textContent = h.s; $('#sheetSub').hidden = !h.s;
@@ -1300,10 +1369,10 @@ function openPlace(id){
   updateBar();
   setTimeout(() => $('#sheetTitle').focus({preventScroll:true}), 30);
 }
-function closeSheet(){ UI.place = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); updateBar(); }
+function closeSheet(){ if (UI.fri) UI.fri.celebrate = null; UI.place = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); updateBar(); }
 $('#sheetClose').addEventListener('click', closeSheet);
 
-const RENDER = {bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
+const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
 function renderSheet(fresh){
   const body = $('#sheetBody'); if (!UI.place) return;
   const h = HEAD[UI.place](); $('#sheetTitle').textContent = h.t; $('#sheetKicker').textContent = h.k; $('#sheetSub').textContent = h.s;
@@ -1322,6 +1391,7 @@ body0.addEventListener('input', e => { const t = e.target; if (t.id && t.type !=
 body0.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !sheetBusy()) renderSheet(); }, 450));
 body0.addEventListener('pointerdown', () => { sheetPointer = true; });
 window.addEventListener('pointerup', () => { if (sheetPointer){ sheetPointer = false; setTimeout(() => { if (pendingRender && !sheetBusy()) renderSheet(); }, 450); } });
+body0.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && !e.isComposing && t && t.id && t.id.startsWith('rep-')){ e.preventDefault(); const btn = t.closest('.row') && t.closest('.row').querySelector('[data-act="wreply"]'); if (btn) ACT.wreply(btn); } });
 body0.addEventListener('change', e => { const t = e.target; if (t.id === 'b-noexplain') toggleNoExplain(t.checked); });
 let filePicking = 0;
 function bindFileInputs(root){ $$('input[type=file][data-photo]', root).forEach(el => { el.onclick = () => { filePicking = Date.now(); }; el.onchange = () => { filePicking = 0; onPhoto(el); }; el.oncancel = () => { filePicking = 0; }; }); }
@@ -1671,6 +1741,96 @@ function toggleNoExplain(on){ const s = 'No need to explain anything.'; let v = 
 
 /* ---------- homes ---------- */
 function stampsFor(owner, k, at){ return Object.values(S.stamps).filter(s => s.owner === owner && s.slot === k && s.forAt === at); }
+const itemKey = it => it ? (it.key || it.at) : null;
+const KIND_LABEL = {song:'A song or video', moment:'A moment from my day', win:'A small win'};
+const tslotOf = p => p.tslot || 'post';
+const tkeyOf = p => p.tkey || p._id;
+function postsOf(owner){
+  const list = Object.values(S.posts).filter(p => p && p.owner === owner && KIND_LABEL[p.kind]);
+  const w = S.windows[owner];
+  if (w && w.slots) SLOTS.forEach(s => { const it = w.slots[s.k]; if (!it || !it.at) return; const key = itemKey(it);
+    if (list.some(p => p.tslot === s.k && p.tkey === key)) return;
+    list.push(Object.assign({}, it, {_id:'legacy-' + owner + '-' + s.k, owner, kind:s.k, tslot:s.k, tkey:key, legacy:true, photoId:(it.photoAt || it.hasPhoto) ? owner : null, photoAt:it.photoAt || (it.hasPhoto ? it.at : null)})); });
+  return list.sort((x, y) => y.at - x.at);
+}
+const findPost = (owner, id) => postsOf(owner).find(p => p._id === id);
+function threadFor(owner, slot, key){
+  const msgs = [];
+  Object.values(S.stamps).forEach(st => { if (st.owner === owner && st.slot === slot && st.forAt === key && st.line) msgs.push({by:st.by, text:st.line, at:st.lineAt || st.at}); });
+  Object.values(S.wreplies).forEach(r => { if (r.owner === owner && r.slot === slot && r.forAt === key && r.text) msgs.push({by:r.by, text:r.text, at:r.at}); });
+  return msgs.sort((x, y) => x.at - y.at);
+}
+function threadHTML(p){
+  const owner = p.owner, msgs = threadFor(owner, tslotOf(p), tkeyOf(p)), id = 'rep-' + p._id;
+  const list = msgs.map(m => `<div class="tmsg who-${m.by}"><span class="who">${esc(m.by === ME ? 'You' : nameOf(m.by))} · <span class="tw">${rel(m.at)}</span></span><span class="hand">${nl(m.text)}</span></div>`).join('');
+  const mine = owner === ME, fromOther = msgs.some(m => m.by !== ME);
+  if (mine && !fromOther) return list ? `<div class="thread">${list}</div>` : '';
+  const label = mine ? `Reply to ${esc(nameOf(OTHER))}` : msgs.length ? 'Reply' : (p.tag === 'thoughts' ? `${esc(nameOf(owner))} wants to know what you think` : 'Write a short reply (optional)');
+  return `${list ? `<div class="thread">${list}</div>` : ''}<div class="row" style="align-items:flex-end"><div style="flex:1;min-width:160px">${field(id, label, `<input id="${esc(id)}" type="text" maxlength="300" enterkeyhint="send">`)}</div><button class="btn ghost small" type="button" data-act="wreply" data-o="${owner}" data-id="${esc(p._id)}">Send</button></div>`;
+}
+function postPhoto(p){ if (!p.photoId) return ''; const ph = S.photos[p.photoId]; return ph && p.photoAt && ph.forAt === p.photoAt ? safeImg(ph.src) : ''; }
+function postContent(p){
+  if (p.kind === 'song'){ const link = safeLink(p.link); return `<p class="hand">${esc(p.title)}</p>${link ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the link</a>` : ''}`; }
+  if (p.kind === 'moment'){ const src = postPhoto(p); return `${src ? `<img class="photo" src="${src}" alt="A photo from ${esc(nameOf(p.owner))}'s day">` : ''}${p.text ? `<p class="hand">${nl(p.text)}</p>` : ''}`; }
+  return `<p class="hand">${nl(p.text)}</p>`;
+}
+function postForm(kind, p){
+  const it = p || {}, ed = !!p, slot = SLOTS.find(x => x.k === kind) || {};
+  let f = `<p class="small muted">${esc(slot.hint || '')}</p>`;
+  if (kind === 'song') f += field('f-title', 'Song or video', `<input id="f-title" type="text" maxlength="120" value="${esc(it.title || '')}">`) + field('f-link', 'Link (optional)', `<input id="f-link" type="url" maxlength="400" placeholder="https://" value="${esc(it.link || '')}">`);
+  if (kind === 'moment'){
+    const pv = UI.home.photo.f, cur = !pv && !UI.home.photoRemoved && ed ? postPhoto(it) : '', shown = pv ? safeImg(pv) : cur;
+    f += field('f-text', 'What happened', `<textarea id="f-text" rows="3" maxlength="500">${esc(it.text || '')}</textarea>`)
+      + `<div><label class="lbl" for="f-photo">Photo (optional)</label><input id="f-photo" type="file" accept="image/*" data-photo="f">`
+      + (UI.home.photoBusy ? `<p class="small muted" style="margin-top:8px">Preparing the photo…</p>` : '')
+      + (shown ? `<img class="photo" src="${shown}" alt="Photo preview" style="margin-top:10px;max-height:220px"><button class="link" type="button" data-act="photo-remove" style="margin-top:6px">Remove photo</button>` : '') + `</div>`;
+  }
+  if (kind === 'win') f += field('f-text', 'Your win', `<input id="f-text" type="text" maxlength="200" value="${esc(it.text || '')}">`);
+  return f + tagChips('post') + `<div class="row"><button class="btn small" type="button" data-act="post-save">${ed ? 'Save changes' : 'Add to my window'}</button><button class="link" type="button" data-act="post-cancel">Cancel</button></div>`;
+}
+function postCard(p, mine){
+  const owner = p.owner, slot = tslotOf(p), key = tkeyOf(p);
+  const head = `<div class="row between"><h4>${esc(KIND_LABEL[p.kind])}</h4>${mine && UI.home.editId === p._id ? '' : tagPill(p.tag)}</div>`;
+  if (mine && UI.home.editId === p._id) return `<div class="item">${head}${postForm(p.kind, p)}</div>`;
+  const st = Object.values(S.stamps).filter(x => x.owner === owner && x.slot === slot && x.forAt === key);
+  const when = `<p class="small muted">${esc(fmtWD(p.at, P[ME].tz))} · ${rel(p.at)}${p.editedAt ? ' · edited' : ''}</p>`;
+  if (mine){
+    const reacts = st.filter(x => x.emoji).map(x => `<p class="small">${esc(nameOf(x.by))} reacted ${esc(x.emoji)}</p>`).join('');
+    const ctl = UI.home.confirmDel === p._id
+      ? `<span class="small">Remove this post?</span><button class="btn small" type="button" data-act="post-del" data-id="${esc(p._id)}">Yes, remove</button><button class="link" type="button" data-act="post-del-no">No</button>`
+      : `<button class="btn ghost small" type="button" data-act="post-edit" data-id="${esc(p._id)}">Change</button><button class="link" type="button" data-act="post-del-ask" data-id="${esc(p._id)}">Remove</button>`;
+    return `<div class="item">${head}${postContent(p)}${when}${reacts}${threadHTML(p)}<div class="row">${ctl}</div></div>`;
+  }
+  const myStamp = st.find(x => x.by === ME);
+  return `<div class="item">${head}${postContent(p)}${when}<div class="reacts">${['👀','💛','😂','✨'].map(em => `<button type="button" class="react${myStamp && myStamp.emoji === em ? ' on' : ''}" data-act="stamp" data-o="${owner}" data-id="${esc(p._id)}" data-v="${em}" aria-label="${em === '👀' ? 'Seen it' : 'React ' + em}" aria-pressed="${!!(myStamp && myStamp.emoji === em)}">${em}</button>`).join('')}</div>${threadHTML(p)}</div>`;
+}
+function feedHTML(owner, mine){
+  const all = postsOf(owner), cut = now() - 7 * D1, recent = all.filter(p => p.at >= cut), older = all.filter(p => p.at < cut);
+  if (!all.length) return mine ? `<p class="muted">Nothing in your window yet. Share something above.</p>` : `<p class="muted">${esc(nameOf(owner))}'s window is empty now. New things will show here.</p>`;
+  let h = recent.length ? recent.map(p => postCard(p, mine)).join('') : `<p class="muted small">Nothing new this week.</p>`;
+  if (older.length) h += UI.home.showOlder[owner]
+    ? `<p class="lbl" style="margin-top:6px">Older</p>${older.map(p => postCard(p, mine)).join('')}<button class="link" type="button" data-act="older" data-o="${owner}">Hide older posts</button>`
+    : `<button class="link" type="button" data-act="older" data-o="${owner}">Show older posts (${older.length})</button>`;
+  return h;
+}
+let migrating = false;
+async function migrateLegacy(){
+  if (migrating || !ME) return; const w = S.windows[ME]; if (!w || !w.slots) return;
+  const ks = SLOTS.map(x => x.k).filter(k => w.slots[k] && w.slots[k].at); if (!ks.length) return;
+  migrating = true;
+  try {
+    for (const k of ks){
+      const it = w.slots[k], key = itemKey(it), id = 'w_legacy_' + k + '_' + key;
+      if (!S.posts[id]){
+        const post = Object.assign({}, it, {owner:ME, kind:k, tslot:k, tkey:key});
+        delete post.key; delete post.hasPhoto; delete post.photoAt;
+        const pa = it.photoAt || (it.hasPhoto ? it.at : null); if (pa){ post.photoId = ME; post.photoAt = pa; }
+        if (!(await put('posts', id, post))) return;
+      }
+    }
+    await put('windows', ME, Object.assign({}, w, {slots:{}}));
+  } finally { migrating = false; }
+}
 function slotContent(owner, k, it){
   if (!it) return '';
   if (k === 'song'){ const link = safeLink(it.link); return `<p class="hand">${esc(it.title)}</p>${link ? `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open the link</a>` : ''}`; }
@@ -1682,7 +1842,9 @@ function renderHome(owner){
   let h = '';
   if (mine){
     h += `<div class="sec"><h3>Your door sign</h3><div class="signs">${Object.entries(SIGNS).map(([k, s]) => `<button type="button" class="sign${sign === k ? ' on' : ''}" data-act="sign" data-v="${k}" aria-pressed="${sign === k}"><span><b>${esc(s.label)}</b><span class="small muted">${esc(s.meaning)}</span></span></button>`).join('')}</div><p class="small muted">You both know what each sign means, so nobody has to guess.</p></div>`;
-    h += `<div class="sec"><h3>This week in your window</h3><p class="small muted">Three things from your week. It is like a shop window, not a chat. ${on} looks when they walk by.</p>${SLOTS.map(s => { const it = slots[s.k]; const editing = UI.home.edit === s.k || !it; const st = it ? stampsFor(owner, s.k, it.at) : []; return `<div class="item"><div class="row between"><h4>${esc(s.label)}</h4>${it && !editing ? tagPill(it.tag) : ''}</div>${editing ? slotForm(s) : `${slotContent(owner, s.k, it)}<p class="small muted">Updated ${rel(it.at)}</p>${st.length ? st.map(x => `<p class="small">${esc(nameOf(x.by))}: ${esc(x.emoji || '')} ${x.line ? '“' + esc(x.line) + '”' : ''}</p>`).join('') : ''}<div class="row"><button class="btn ghost small" type="button" data-act="slot-edit" data-k="${s.k}">Change</button><button class="link" type="button" data-act="slot-clear" data-k="${s.k}">Remove</button></div>`}</div>`; }).join('')}</div>`;
+    const fk = UI.home.formKind && !UI.home.editId ? UI.home.formKind : null;
+    h += `<div class="sec"><h3>Share something</h3><p class="small muted">Add as many as you like, any day. Older posts stay below. ${on} looks when they walk by.</p><div class="chips">${SLOTS.map(x => chip('post-new', x.k, '+ ' + x.label, fk === x.k)).join('')}</div>${fk ? `<div class="item">${postForm(fk, null)}</div>` : ''}</div>`;
+    h += `<div class="sec"><h3>In your window</h3>${feedHTML(ME, true)}</div>`;
     const inbox = Object.values(S.letters).filter(l => l.to === ME).sort((a, b) => b.at - a.at);
     h += `<div class="sec"><h3>Your mailbox</h3>${inbox.length ? inbox.slice(0, 20).map(l => `<div class="letter"><div class="row between"><span class="from">From ${esc(nameOf(l.from))} · ${rel(l.at)}</span>${tagPill(l.tag)}</div><p class="hand">${nl(l.text)}</p><div><button class="link" type="button" data-act="reply" data-id="${esc(l._id)}" style="color:#8a4f1f">Reply</button></div></div>`).join('') : `<p class="muted small">No letters yet. Letters from ${on} come here.</p>`}</div>`;
     h += composer();
@@ -1690,7 +1852,7 @@ function renderHome(owner){
     const s = SIGNS[sign];
     h += `<div class="sec"><div class="signbig"><p class="kicker">On the door</p><p class="n">${esc(s.label)}</p><p class="small">${esc(s.meaning)}</p></div></div>`;
     const any = SLOTS.some(x => slots[x.k]);
-    h += `<div class="sec"><h3>This week in ${esc(nameOf(owner))}'s window</h3>${any ? SLOTS.filter(x => slots[x.k]).map(x => { const it = slots[x.k]; const myStamp = Object.values(S.stamps).find(st => st.owner === owner && st.slot === x.k && st.by === ME && st.forAt === it.at); return `<div class="item"><div class="row between"><h4>${esc(x.label)}</h4>${tagPill(it.tag)}</div>${slotContent(owner, x.k, it)}<p class="small muted">${rel(it.at)}</p><div class="reacts">${['👀','💛','😂','✨'].map(em => `<button type="button" class="react${myStamp && myStamp.emoji === em ? ' on' : ''}" data-act="stamp" data-k="${x.k}" data-v="${em}" aria-label="${em === '👀' ? 'Seen it' : 'React ' + em}" aria-pressed="${!!(myStamp && myStamp.emoji === em)}">${em}</button>`).join('')}</div>${myStamp && myStamp.line ? `<p class="small">You wrote: “${esc(myStamp.line)}”</p>` : `<div class="row" style="align-items:flex-end"><div style="flex:1;min-width:160px">${field('line-' + x.k, it.tag === 'thoughts' ? `${esc(nameOf(owner))} wants to know what you think` : 'Write a short reply (optional)', `<input id="line-${x.k}" type="text" maxlength="200">`)}</div><button class="btn ghost small" type="button" data-act="line" data-k="${x.k}">Send</button></div>`}</div>`; }).join('') : `<p class="muted">${esc(nameOf(owner))}'s window is empty now. New things will show here.</p>`}</div>`;
+    h += `<div class="sec"><h3>${esc(nameOf(owner))}'s window</h3>${feedHTML(owner, false)}</div>`;
     h += composer();
   }
   return h;
@@ -1725,7 +1887,7 @@ ACT['slot-cancel'] = () => { UI.home.edit = null; UI.home.photo = {}; UI.home.ph
 ACT['photo-remove'] = () => { UI.home.photo = {}; UI.home.photoRemoved = true; renderSheet(); };
 ACT['slot-clear'] = b => { const w = S.windows[ME]; if (!w) return; const slots = Object.assign({}, w.slots || {}); delete slots[b.dataset.k]; put('windows', ME, Object.assign({}, w, {slots})); };
 ACT['slot-save'] = async b => {
-  const k = b.dataset.k, w = S.windows[ME] || {p:ME, sign:'open', slots:{}}, at = now(); let it = {tag:UI.tags[k] || 'none', at};
+  const k = b.dataset.k, w = S.windows[ME] || {p:ME, sign:'open', slots:{}}, at = now(); let it = {tag:UI.tags[k] || 'none', at}; const prevItem = (w.slots || {})[k]; if (prevItem && UI.home.edit === k) it.key = itemKey(prevItem);
   if (k === 'song'){ it.title = val('s-song-title').trim(); it.link = safeLink(val('s-song-link')); if (!it.title) return toast('Write the name of the song or video.'); if (val('s-song-link').trim() && !it.link) return toast('The link needs to start with https://'); }
   if (k === 'moment'){ if (UI.home.photoBusy) return toast('The photo is still loading. One moment, please.'); it.text = val('s-moment-text').trim(); const prevM = (w.slots || {}).moment, keepAt = prevM && !UI.home.photoRemoved ? (prevM.photoAt || (prevM.hasPhoto ? prevM.at : null)) : null; if (keepAt && !UI.home.photo.moment) it.photoAt = keepAt; if (!it.text && !UI.home.photo.moment && !it.photoAt) return toast('Write a line or add a photo.'); }
   if (k === 'win'){ it.text = val('s-win-text').trim(); if (!it.text) return toast('Write the win first.'); }
@@ -1737,7 +1899,7 @@ async function onPhoto(input){
   const f = input.files && input.files[0]; if (!f) return;
   const key = input.dataset.photo || 'moment';
   UI.home.photoBusy = true; renderSheet();
-  try { UI.home.photo[key] = await compressImage(f); UI.home.photoRemoved = false; toast('Photo ready. Tap “Add to my window” to share it.'); }
+  try { UI.home.photo[key] = await compressImage(f); UI.home.photoRemoved = false; toast(UI.home.editId ? 'Photo ready. Tap “Save changes”.' : 'Photo ready. Tap “Add to my window” to share it.'); }
   catch(e){ console.warn('photo', e); toast(/hei[cf]/i.test((f.type || '') + ' ' + (f.name || '')) ? 'This is a HEIC photo. Please pick a JPG or PNG, or use a screenshot of it.' : 'This photo did not work. Please try a JPG or PNG.'); }
   finally { UI.home.photoBusy = false; renderSheet(); }
 }
@@ -1760,11 +1922,167 @@ async function compressImage(file){
   if (!/^data:image\/jpeg;base64,/.test(out)) throw new Error('encode');
   return out;
 }
-ACT.stamp = b => { const owner = UI.place === 'jillHome' ? 'jill' : 'marta', k = b.dataset.k, it = ((S.windows[owner] || {}).slots || {})[k]; if (!it) return; const id = `${owner}__${k}__${ME}`, cur = S.stamps[id]; const same = cur && cur.forAt === it.at && cur.emoji === b.dataset.v; put('stamps', id, {owner, slot:k, by:ME, emoji:same ? '' : b.dataset.v, line:cur && cur.forAt === it.at ? cur.line || '' : '', forAt:it.at, at:now()}); };
+ACT.stamp = b => {
+  const owner = b.dataset.o, p = findPost(owner, b.dataset.id); if (!p) return;
+  const slot = tslotOf(p), key = tkeyOf(p), id = `${owner}__${slot === 'post' ? p._id : slot}__${ME}`, cur = S.stamps[id];
+  const same = cur && cur.forAt === key && cur.emoji === b.dataset.v, keepLine = cur && cur.forAt === key && cur.line;
+  const st = {owner, slot, by:ME, emoji:same ? '' : b.dataset.v, line:keepLine ? cur.line : '', forAt:key, at:now()}; if (keepLine) st.lineAt = cur.lineAt || cur.at;
+  put('stamps', id, st);
+};
+const clearPostForm = () => { UI.home.photo = {}; UI.home.photoRemoved = false; clearDR('f-title', 'f-link', 'f-text'); };
+ACT['post-new'] = b => { const k = b.dataset.v; UI.home.editId = null; UI.home.confirmDel = null; UI.home.formKind = UI.home.formKind === k ? null : k; UI.tags.post = 'none'; clearPostForm(); renderSheet(); };
+ACT['post-edit'] = b => { const p = findPost(ME, b.dataset.id); if (!p) return; UI.home.editId = p._id; UI.home.formKind = p.kind; UI.home.confirmDel = null; UI.tags.post = p.tag || 'none'; clearPostForm(); renderSheet(); };
+ACT['post-cancel'] = () => { UI.home.editId = null; UI.home.formKind = null; clearPostForm(); renderSheet(); };
+ACT['post-del-ask'] = b => { UI.home.confirmDel = b.dataset.id; renderSheet(); };
+ACT['post-del-no'] = () => { UI.home.confirmDel = null; renderSheet(); };
+ACT['post-del'] = b => {
+  const p = findPost(ME, b.dataset.id); UI.home.confirmDel = null; if (!p) return renderSheet();
+  if (p.legacy){ const w = S.windows[ME] || {}; const slots = Object.assign({}, w.slots || {}); delete slots[p.kind]; put('windows', ME, Object.assign({}, w, {slots})).then(ok => ok && toast('Removed.')); return; }
+  removeDoc('posts', p._id).then(ok => { if (!ok) return; toast('Removed.'); if (p.photoId === p._id) removeDoc('photos', p._id); });
+};
+ACT.older = b => { const o = b.dataset.o; UI.home.showOlder[o] = !UI.home.showOlder[o]; renderSheet(); };
+ACT['post-save'] = async () => {
+  const kind = UI.home.formKind; if (!kind) return;
+  if (UI.home.photoBusy) return toast('The photo is still loading. One moment, please.');
+  const ed = UI.home.editId ? findPost(ME, UI.home.editId) : null, t = now();
+  const id = ed ? (ed.legacy ? 'w_legacy_' + kind + '_' + tkeyOf(ed) : ed._id) : rid('w_');
+  const post = ed ? Object.assign({}, ed) : {owner:ME, kind, at:t};
+  delete post._id; delete post.legacy; delete post.key; delete post.hasPhoto;
+  post.tag = UI.tags.post || 'none';
+  if (kind === 'song'){ post.title = val('f-title').trim(); const raw = val('f-link').trim(); post.link = safeLink(raw); if (!post.title) return toast('Write the name of the song or video.'); if (raw && !post.link) return toast('The link needs to start with https://'); }
+  else post.text = val('f-text').trim();
+  if (kind === 'win' && !post.text) return toast('Write the win first.');
+  if (kind === 'moment'){
+    if (UI.home.photoRemoved && !UI.home.photo.f){ delete post.photoId; delete post.photoAt; }
+    if (UI.home.photo.f){ const ok = await put('photos', id, {owner:ME, src:UI.home.photo.f, forAt:id}); if (!ok) return; post.photoId = id; post.photoAt = id; }
+    if (!post.text && !post.photoId) return toast('Write a line or add a photo.');
+  }
+  if (ed) post.editedAt = t;
+  if (!(await put('posts', id, post))) return;
+  if (ed && ed.legacy){ const w = S.windows[ME] || {}; const slots = Object.assign({}, w.slots || {}); delete slots[kind]; await put('windows', ME, Object.assign({}, w, {slots})); }
+  UI.home.editId = null; UI.home.formKind = null; clearPostForm();
+  toast(ed ? 'Saved.' : 'Added to your window.'); renderSheet();
+};
+ACT.wreply = b => {
+  const owner = b.dataset.o, p = findPost(owner, b.dataset.id); if (!p) return;
+  const id = 'rep-' + p._id, text = val(id).trim(); if (!text) return toast('Write a reply first.');
+  clearDR(id); const el = document.getElementById(id); if (el) el.value = '';
+  put('wreplies', rid('r_'), {owner, slot:tslotOf(p), forAt:tkeyOf(p), by:ME, text, at:now()}).then(ok => { if (!ok) return; toast('Sent.'); const a = document.activeElement; if (a && a.blur && $('#sheetBody').contains(a)) a.blur(); renderSheet(); });
+};
 ACT.line = b => { const owner = UI.place === 'jillHome' ? 'jill' : 'marta', k = b.dataset.k, it = ((S.windows[owner] || {}).slots || {})[k]; if (!it) return; const line = val('line-' + k).trim(); if (!line) return toast('Write a line first.'); const id = `${owner}__${k}__${ME}`, cur = S.stamps[id]; clearDR('line-' + k); put('stamps', id, {owner, slot:k, by:ME, emoji:cur && cur.forAt === it.at ? cur.emoji || '' : '', line, forAt:it.at, at:now()}).then(ok => ok && toast('Sent.')); };
 ACT.reply = b => { UI.comp.replyTo = b.dataset.id; renderSheet(); setTimeout(() => { const el = $('#c-text'); if (el){ el.scrollIntoView({block:'center'}); el.focus(); } }, 40); };
 ACT['reply-cancel'] = () => { UI.comp.replyTo = null; renderSheet(); };
 ACT['send-letter'] = () => { const text = val('c-text').trim(); if (!text) return toast('Write the letter first.'); clearDR('c-text'); const l = {from:ME, to:OTHER, text, tag:UI.tags.compose, at:now()}; if (UI.comp.replyTo) l.replyTo = UI.comp.replyTo; UI.comp.replyTo = null; put('letters', rid('l_'), l).then(ok => ok && toast(`Sent to ${nameOf(OTHER)}'s mailbox.`)); };
+
+
+/* ---------- Friday Fighting ---------- */
+const WEATHER = [['sun','☀️','Great'],['few','🌤️','Good'],['cloud','☁️','Okay'],['rain','🌧️','Hard'],['storm','⛈️','Very hard']];
+const BATTERY = [[1,'Empty'],[2,'Low'],[3,'Half'],[4,'Good'],[5,'Full']];
+const WEEKEND_NEEDS = ['Sleep','Quiet time','Fun','Good food','Nature','A call with you','Nothing at all'];
+const STICKERS = [['medal','🏅','You survived the week!'],['battery','🔋','Recharge mode: ON'],['dumpling','🥟','Soup dumplings on me'],['rosol','🍲','Rosół delivery'],['coffee','☕','Coffee for Monday'],['game','🎮','Overcooked rematch?'],['star','⭐','Proud of you'],['hug','🫶','Big virtual hug']];
+const CHEER_WORDS = ['Dasz radę!','加油！','화이팅!','You did it!','Rest well this weekend.'];
+UI.fri = {weather:null, battery:null, needs:[], edit:false, sticker:null, cheerEdit:false, celebrate:null, allHist:false};
+const stickerOf = k => STICKERS.find(x => x[0] === k) || STICKERS[0];
+function friState(){
+  const myFri = fridayKey(ME), otFri = fridayKey(OTHER);
+  const mine = S.fridays[myFri + '__' + ME];
+  const theirs = S.fridays[otFri + '__' + OTHER] || S.fridays[myFri + '__' + OTHER] || null;
+  const targetFri = theirs ? theirs.fri : otFri;
+  const myCheer = S.cheers[targetFri + '__to_' + OTHER] || null;
+  const forMe = Object.values(S.cheers).filter(c => c.to === ME && (c.fri === myFri || c.fri === otFri)).sort((a, b) => b.at - a.at);
+  return {myFri, otFri, mine, theirs, targetFri, myCheer, forMe};
+}
+function cheerSeenIds(){ const d = S.priv.cheerSeen; return (d && Array.isArray(d.ids)) ? d.ids : []; }
+function fridayBadge(){
+  if (!ME) return 0; const f = friState(), seen = cheerSeenIds();
+  return (f.theirs && !f.myCheer ? 1 : 0) + f.forMe.filter(c => !seen.includes(c._id + ':' + c.at)).length + (fridayOpen(ME) && !f.mine ? 1 : 0);
+}
+function friOpen(){
+  const F = UI.fri, f = friState(), seen = cheerSeenIds();
+  F.edit = false; F.cheerEdit = false; F.celebrate = null;
+  F.weather = null; F.battery = null; F.needs = []; F.sticker = null;
+  clearDR('fw-proud', 'fw-hard', 'fw-needtext', 'fc-msg');
+  const unseen = f.forMe.filter(c => !seen.includes(c._id + ':' + c.at));
+  if (unseen.length){ F.celebrate = unseen[0]._id; put('priv', 'cheerSeen', {ids:seen.concat(unseen.map(c => c._id + ':' + c.at)).slice(-60)}); }
+}
+function batteryBar(n){ return `<span class="batt" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`; }
+function wrapCard(w){
+  if (!w) return '';
+  const wt = WEATHER.find(x => x[0] === w.weather), bt = BATTERY.find(x => x[0] === w.battery), needs = (w.need || []).concat(w.needText ? [w.needText] : []);
+  return `<div class="item who-${w.p}"><div class="row between"><p class="who">${esc(w.p === ME ? 'Your week' : nameOf(w.p) + "'s week")}</p><span class="small muted">Week of ${esc(fridayLabel(w.fri))}</span></div>
+    ${wt ? `<p class="fri-weather">${wt[1]} ${esc(wt[2])}</p>` : ''}
+    ${bt ? `<p class="small">Battery left: ${batteryBar(bt[0])} ${esc(bt[1])}</p>` : ''}
+    ${w.proud ? `<p><b>Proud of:</b> ${esc(w.proud)}</p>` : ''}${w.hard ? `<p><b>Hardest part:</b> ${esc(w.hard)}</p>` : ''}
+    ${needs.length ? `<p><b>This weekend I need:</b> ${esc(needs.join(', '))}</p>` : ''}</div>`;
+}
+function cheerCard(ch){
+  const st = stickerOf(ch.sticker);
+  return `<div class="cheer"><span class="cheer-e" aria-hidden="true">${st[1]}</span><div class="stack" style="gap:4px"><p class="cheer-t">${esc(st[2])}</p>${ch.msg ? `<p class="hand">${nl(ch.msg)}</p>` : ''}<p class="small muted">From ${esc(ch.from === ME ? 'you' : nameOf(ch.from))} · ${rel(ch.at)}</p></div></div>`;
+}
+function wrapForm(){
+  const F = UI.fri;
+  return `<div class="stack" style="gap:14px">
+    <div><p class="lbl">The weather of my week</p><div class="chips">${WEATHER.map(([k, e, l]) => chip('fw-weather', k, e + ' ' + l, F.weather === k)).join('')}</div></div>
+    <div><p class="lbl">Battery left</p><div class="chips">${BATTERY.map(([n, l]) => chip('fw-batt', n, l, F.battery === n)).join('')}</div></div>
+    ${field('fw-proud', 'Something I am proud of (optional)', `<input id="fw-proud" type="text" maxlength="160">`)}
+    ${field('fw-hard', 'The hardest part (optional)', `<input id="fw-hard" type="text" maxlength="160">`)}
+    <div><p class="lbl">This weekend I need</p><div class="chips">${WEEKEND_NEEDS.map(n => chip('fw-need', n, n, F.needs.includes(n))).join('')}</div></div>
+    ${field('fw-needtext', 'Anything else (optional)', `<input id="fw-needtext" type="text" maxlength="120">`)}
+    <div class="row"><button class="btn" type="button" data-act="fw-save">Close my week</button>${F.edit ? `<button class="link" type="button" data-act="fw-cancel">Cancel</button>` : ''}</div></div>`;
+}
+function cheerForm(){
+  const F = UI.fri;
+  return `<div class="stack" style="gap:12px"><p class="lbl">Pick a cheer</p>
+    <div class="stickers">${STICKERS.map(([k, e, l]) => `<button type="button" class="stk${F.sticker === k ? ' on' : ''}" data-act="fc-sticker" data-v="${k}" aria-pressed="${F.sticker === k}"><span>${e}</span><span>${esc(l)}</span></button>`).join('')}</div>
+    ${field('fc-msg', 'Add a few words (optional)', `<input id="fc-msg" type="text" maxlength="200" placeholder="Dasz radę!">`)}
+    <div class="chips">${CHEER_WORDS.map(w => chip('fc-word', w, w, false)).join('')}</div>
+    <div class="row"><button class="btn" type="button" data-act="fc-send">Send the cheer</button>${F.cheerEdit ? `<button class="link" type="button" data-act="fc-cancel">Cancel</button>` : ''}</div></div>`;
+}
+function friHistory(cur){
+  const keys = [...new Set(Object.values(S.fridays).map(w => w.fri).concat(Object.values(S.cheers).map(c => c.fri)))].filter(k => k && !cur.includes(k)).sort().reverse();
+  if (!keys.length) return '';
+  const wl = w => { const wt = w && WEATHER.find(x => x[0] === w.weather); return wt ? wt[1] : '–'; };
+  const rows = keys.slice(0, UI.fri.allHist ? 60 : 6).map(k => {
+    const wj = S.fridays[k + '__jill'], wm = S.fridays[k + '__marta'], cs = Object.values(S.cheers).filter(c => c.fri === k);
+    return `<div class="item"><p class="who" style="--c:var(--lamp-text)">Week of ${esc(fridayLabel(k))}</p><p>Jill ${wl(wj)} · Marta ${wl(wm)}</p>
+      ${[wj, wm].filter(w => w && w.proud).map(w => `<p class="small">${esc(nameOf(w.p))} was proud of: ${esc(w.proud)}</p>`).join('')}
+      ${cs.map(c => { const st = stickerOf(c.sticker); return `<p class="small">${esc(nameOf(c.from))} → ${esc(nameOf(c.to))}: ${st[1]} ${esc(st[2])}${c.msg ? ' · “' + esc(c.msg) + '”' : ''}</p>`; }).join('')}</div>`;
+  }).join('');
+  return `<div class="sec"><h3>Our Fridays</h3>${rows}${keys.length > 6 ? `<button class="link" type="button" data-act="fh-all">${UI.fri.allHist ? 'Show fewer' : 'Show all (' + keys.length + ')'}</button>` : ''}</div>`;
+}
+function renderFriday(){
+  const F = UI.fri, f = friState(), on = esc(nameOf(OTHER));
+  let h = '';
+  if (F.celebrate && S.cheers[F.celebrate]){
+    const c = S.cheers[F.celebrate], st = stickerOf(c.sticker);
+    const conf = reduceMotion ? '' : Array.from({length:14}, (_, i) => `<span class="conf" style="left:${4 + i * 7}%;animation-delay:${(i % 5) * .12}s">${['🎉','✨','⭐','🎊'][i % 4]}</span>`).join('');
+    h += `<div class="cheer-pop" role="status">${conf}<span class="pop-e" aria-hidden="true">${st[1]}</span><p class="pop-t">${on} cheered you on!</p><p>${esc(st[2])}${c.msg ? ' · “' + esc(c.msg) + '”' : ''}</p></div>`;
+  }
+  h += `<div class="sec"><p>${fridayOpen(ME) ? 'Your work week is done. Well done!' : 'Friday Fighting really starts on Friday afternoon, but you can write any time.'} Close your week in a few taps, then cheer ${on} on. Every part is optional.</p></div>`;
+  h += `<div class="sec"><h3>How was your week?</h3>${f.mine && !F.edit ? wrapCard(f.mine) + `<div class="row"><button class="btn ghost small" type="button" data-act="fw-edit">Change</button></div>` : wrapForm()}</div>`;
+  h += `<div class="sec"><h3>Cheer ${on} on</h3>${f.theirs ? wrapCard(f.theirs) : `<p class="muted small">${on} has not closed the week yet. You can still send a cheer.</p>`}${f.myCheer && !F.cheerEdit ? `<p class="lbl">Your cheer</p>${cheerCard(f.myCheer)}<div class="row"><button class="btn ghost small" type="button" data-act="fc-edit">Change my cheer</button></div>` : cheerForm()}</div>`;
+  h += `<div class="sec"><h3>Cheers for you</h3>${f.forMe.length ? f.forMe.map(cheerCard).join('') : `<p class="muted small">No cheers yet this week. They will show here.</p>`}</div>`;
+  return h + friHistory([f.myFri, f.otFri]);
+}
+ACT['fw-weather'] = b => { UI.fri.weather = b.dataset.v; renderSheet(); };
+ACT['fw-batt'] = b => { const n = +b.dataset.v; UI.fri.battery = UI.fri.battery === n ? null : n; renderSheet(); };
+ACT['fw-need'] = b => { const n = b.dataset.v, F = UI.fri; F.needs = F.needs.includes(n) ? F.needs.filter(x => x !== n) : F.needs.concat(n); renderSheet(); };
+ACT['fw-edit'] = () => { const F = UI.fri, m = friState().mine; if (!m) return; F.edit = true; F.weather = m.weather || null; F.battery = m.battery || null; F.needs = (m.need || []).slice(); DR['fw-proud'] = m.proud || ''; DR['fw-hard'] = m.hard || ''; DR['fw-needtext'] = m.needText || ''; renderSheet(); };
+ACT['fw-cancel'] = () => { UI.fri.edit = false; clearDR('fw-proud', 'fw-hard', 'fw-needtext'); renderSheet(); };
+ACT['fw-save'] = () => {
+  const F = UI.fri, f = friState(); if (!F.weather) return toast('Pick the weather of your week first.');
+  const doc = {p:ME, fri:f.myFri, weather:F.weather, battery:F.battery || 0, proud:val('fw-proud').trim(), hard:val('fw-hard').trim(), need:F.needs.slice(), needText:val('fw-needtext').trim(), at:f.mine ? f.mine.at : now(), updAt:now()};
+  put('fridays', f.myFri + '__' + ME, doc).then(ok => { if (!ok) return; F.edit = false; clearDR('fw-proud', 'fw-hard', 'fw-needtext'); toast('Week closed. Have a good weekend!'); flashT = performance.now() / 1000; renderSheet(); });
+};
+ACT['fc-sticker'] = b => { UI.fri.sticker = b.dataset.v; renderSheet(); };
+ACT['fc-word'] = b => { const v = (val('fc-msg') + ' ' + b.dataset.v).trim().slice(0, 200); DR['fc-msg'] = v; const el = $('#fc-msg'); if (el) el.value = v; };
+ACT['fc-edit'] = () => { const F = UI.fri, c = friState().myCheer; if (!c) return; F.cheerEdit = true; F.sticker = c.sticker; DR['fc-msg'] = c.msg || ''; renderSheet(); };
+ACT['fc-cancel'] = () => { UI.fri.cheerEdit = false; clearDR('fc-msg'); renderSheet(); };
+ACT['fc-send'] = () => {
+  const F = UI.fri, f = friState(); if (!F.sticker) return toast('Pick a cheer first.');
+  put('cheers', f.targetFri + '__to_' + OTHER, {from:ME, to:OTHER, fri:f.targetFri, sticker:F.sticker, msg:val('fc-msg').trim(), at:now()}).then(ok => { if (!ok) return; F.cheerEdit = false; F.sticker = null; clearDR('fc-msg'); toast(`Cheer sent to ${nameOf(OTHER)}!`); renderSheet(); });
+};
+ACT['fh-all'] = () => { UI.fri.allHist = !UI.fri.allHist; renderSheet(); };
 
 /* ---------- café journal ---------- */
 function journal(){
@@ -1774,8 +2092,10 @@ function journal(){
   Object.values(S.plans).forEach(p => { if (p.status === 'set' && p.slots && p.slots[p.pick]) ev.push({t:p.updAt || p.at, text:`${KINDS[p.kind] || 'Plan'} set for ${fmtDT(p.slots[p.pick].s, P[ME].tz)}${p.title ? ': ' + p.title : ''}`}); });
   Object.values(S.pins).forEach(p => ev.push({t:p.at, text:`${nm(p.by)} added ${p.place} to Places in the Netherlands`}));
   Object.values(S.notes).forEach(n => { if (n.done) ev.push({t:n.doneAt || n.at, text:`Talked about: ${n.title}`}); });
-  ['jill', 'marta'].forEach(p => { const w = S.windows[p]; if (!w || !w.slots) return; SLOTS.forEach(s => { const it = w.slots[s.k]; if (it && it.at) ev.push({t:it.at, text:`${nm(p)} put ${s.k === 'song' ? '“' + it.title + '”' : s.k === 'win' ? 'a small win' : 'a moment from the day'} in the window`}); }); });
+  ['jill', 'marta'].forEach(o => postsOf(o).forEach(x => ev.push({t:x.at, text:`${nm(o)} put ${x.kind === 'song' ? '“' + x.title + '”' : x.kind === 'win' ? 'a small win' : 'a moment from the day'} in the window`})));
   Object.values(S.cards).forEach(c => ev.push({t:c.at, text:`${nm(c.by)} wrote a new card: “${c.q}”`}));
+  Object.values(S.fridays).forEach(w => { const wt = WEATHER.find(x => x[0] === w.weather); ev.push({t:w.at, text:`${nm(w.p)} closed the week: ${wt ? wt[1] + ' ' + wt[2] : ''}`}); });
+  Object.values(S.cheers).forEach(c => { const st = stickerOf(c.sticker); ev.push({t:c.at, text:`${nm(c.from)} cheered ${c.to === ME ? 'you' : nameOf(c.to)} on: ${st[1]} ${st[2]}`, hi:true}); });
   return ev.filter(e => e.t).sort((a, b) => b.t - a.t).slice(0, 80);
 }
 function renderCafe(){
@@ -1796,9 +2116,10 @@ function renderAbout(){
   let h = `<div class="sec"><ul class="rules">
     <li>Answer cards in the bookshop. You see the answers when you have both answered.</li>
     <li>Each card you both answer lights a lantern. The street slowly changes.</li>
-    <li>Your window shows three things from your week. Letters go to the mailbox.</li>
+    <li>Your window is like a small diary. Add songs, moments and wins any day. Letters go to the mailbox.</li>
     <li>The Travel Desk shows both clocks and when you are both free.</li>
     <li>The bench is private. Write down a worry there before you send anything.</li>
+    <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
     <li>No read receipts. No “last seen”. No streaks. No timers.</li></ul></div>
     <div class="sec"><h3>You are ${esc(nameOf(ME))}</h3>`;
   if (Store.mode === 'demo') h += `<p class="small muted">This is a demo. It is saved only in this browser.</p><div class="row"><button class="btn ghost small" type="button" data-act="demo-switch">Play as ${on}</button><button class="link" type="button" data-act="demo-reset">Reset the demo</button></div>`;
@@ -1874,6 +2195,7 @@ function afterIdentify(){
     const ready = loaded.priv && COLS.every(c => loaded[c]);
     if (!ready && Date.now() - wait < 6000){ setTimeout(tryPost, 300); return; }
     postcardDone = true;
+    migrateLegacy();
     const since = lastSeen();
     const items = since ? sinceItems(since) : [];
     if (items.length && $('#overlay').hidden) showPostcard(items, since); else markSeen();
@@ -1888,9 +2210,13 @@ function sinceItems(since){
   const newly = cardList().filter(c => opened(c) && openedAt(c) > since && ans(c.id, o).at > since).length;
   if (newly) items.push({text:`You both answered ${newly} card${newly > 1 ? 's' : ''}. ${newly > 1 ? newly + ' new lanterns' : 'A new lantern'} on the bridge.`, place:'bridge'});
   const w = S.windows[o];
-  if (w && w.slots && SLOTS.some(s => w.slots[s.k] && w.slots[s.k].at > since)) items.push({text:`Something new in ${on}'s window.`, place:o + 'Home'});
+  const fresh = postsOf(o).filter(x => x.at > since).length;
+  if (fresh) items.push({text:`${fresh > 1 ? fresh + ' new things' : 'Something new'} in ${on}'s window.`, place:o + 'Home'});
   if (w && w.signAt > since && w.sign && w.sign !== 'open' && SIGNS[w.sign]) items.push({text:`${on} put up the “${SIGNS[w.sign].label}” sign. ${SIGNS[w.sign].short}`, place:o + 'Home'});
   if (Object.values(S.stamps).some(s => s.owner === ME && s.by === o && s.at > since)) items.push({text:`${on} visited your window.`, place:ME + 'Home'});
+  const reps = Object.values(S.wreplies).filter(r => r.by === o && r.at > since);
+  if (reps.some(r => r.owner === ME)) items.push({text:`${on} replied to something in your window.`, place:ME + 'Home'});
+  if (reps.some(r => r.owner === o)) items.push({text:`${on} answered you in ${on}'s window.`, place:o + 'Home'});
   const lt = Object.values(S.letters).filter(l => l.to === ME && l.at > since).length;
   if (lt) items.push({text:`${lt > 1 ? lt + ' letters' : 'A letter'} in your mailbox.`, place:ME + 'Home'});
   const pn = Object.values(S.plans).filter(p => p.by === o && p.status === 'open' && p.at > since).length;
@@ -1900,6 +2226,10 @@ function sinceItems(since){
   if (Object.values(S.notes).some(n => n.by === o && n.at > since && !n.done)) items.push({text:`${on} added a topic for your next call.`, place:'desk'});
   const pins = Object.values(S.pins).filter(n => n.by === o && n.at > since).length;
   if (pins) items.push({text:`New place${pins > 1 ? 's' : ''} in the Netherlands.`, place:'desk'});
+  const ow = Object.values(S.fridays).filter(w => w.p === o && (w.updAt || w.at) > since).sort((a, b) => b.at - a.at)[0];
+  if (ow && !S.cheers[ow.fri + '__to_' + o]){ const wt = WEATHER.find(x => x[0] === ow.weather); items.push({text:`${on} closed the week ${wt ? wt[1] : ''}. Send a Friday cheer!`, place:'friday'}); }
+  const gotCheer = Object.values(S.cheers).filter(c => c.to === ME && c.from === o && c.at > since).sort((a, b) => b.at - a.at)[0];
+  if (gotCheer) items.push({text:`${on} sent you a Friday cheer ${stickerOf(gotCheer.sticker)[1]}`, place:'friday'});
   const nc = Object.values(S.cards).filter(c => c.by === o && c.at > since).length;
   if (nc) items.push({text:`${on} wrote ${nc > 1 ? nc + ' new cards' : 'a new card'}.`, place:'books'});
   return items;
