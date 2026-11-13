@@ -1152,13 +1152,14 @@ function drawChar(c, who, x, y, face, phase, moving, t, label, ldx){
   const bob = moving ? -Math.abs(Math.sin(phase)) * 2.4 : Math.sin(t * 1.8) * .5;
   c.translate(0, bob);
   const sw = moving ? Math.sin(phase) : 0;
+  if (who === 'marta' && W.hair === 'down') martaHairLong(c, L);
   arm(c, L, who, -9, sw * 5, W);
   leg(c, L, who, -5, -sw * 4, W); leg(c, L, who, 5, sw * 4, W);
   if (W.bottom === 'skirt') skirtDraw(c, W, sw);
   if (W.outer !== 'down') torso(c, L, who, W);
   if (W.outer !== 'none') outerDraw(c, L, W);
   arm(c, L, who, 9, -sw * 5, W);
-  head(c, L, who, t);
+  head(c, L, who, t, W);
   c.restore();
   if (label){ c.font = '700 15px "Atkinson Hyperlegible", sans-serif'; const tw = c.measureText(label).width + 18; c.fillStyle = 'rgba(6,8,22,.94)'; rr(c, ldx - tw / 2, -138, tw, 23, 11.5); c.fill(); c.strokeStyle = who === 'jill' ? '#ffd28c' : '#b8e0ee'; c.lineWidth = 1.2; rr(c, ldx - tw / 2, -138, tw, 23, 11.5); c.stroke(); c.fillStyle = who === 'jill' ? '#ffd28c' : '#c4e6f2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, ldx, -126.5); }
   c.restore();
@@ -1168,14 +1169,19 @@ const WARD = {
   top:[['usual','My usual'],['tee','T-shirt'],['hoodie','Hoodie'],['shirt','Shirt']],
   outer:[['none','Nothing'],['down','Down jacket'],['coat','Coat'],['trench','Trench coat'],['suit','Suit']],
   bottom:[['usual','My usual'],['track','Track pants'],['shorts','Shorts'],['barrel','Barrel jeans'],['wide','Wide pants'],['skirt','Skirt'],['suitpants','Suit trousers']],
-  shoes:[['usual','My usual'],['loafer','Penny loafers'],['sneaker','Sneakers']]
+  shoes:[['usual','My usual'],['loafer','Penny loafers'],['sneaker','Sneakers']],
+  hair:[['bun','Tied up'],['down','Down']],
+  glasses:[['on','Glasses on'],['off','No glasses']]
 };
-const WARD_NAME = {top:'Top', outer:'Jacket or coat', bottom:'Bottoms', shoes:'Shoes'};
+const WARD_NAME = {top:'Top', outer:'Jacket or coat', bottom:'Bottoms', shoes:'Shoes', hair:'Hair', glasses:'Glasses'};
 const WCOL = [['#f4f2ec','White'],['#1f2026','Black'],['#8d929b','Grey'],['#bcd3ea','Sky blue'],['#2c4470','Navy'],['#5a7cb3','Denim'],['#d2bd92','Beige'],['#a8784a','Camel'],['#5b3a26','Brown'],['#6e2a33','Burgundy'],['#3d6a50','Green'],['#e8a6b8','Pink'],['#e7c14a','Yellow']];
 const WDEF = {tee:'#f4f2ec', hoodie:'#8d929b', shirt:'#bcd3ea', down:'#1f2026', coat:'#a8784a', trench:'#d2bd92', suit:'#2c4470', track:'#1f2026', shorts:'#d2bd92', barrel:'#5a7cb3', wide:'#1f2026', skirt:'#6e2a33', suitpants:'#2c4470', loafer:'#5b3a26', sneaker:'#f4f2ec'};
-const WSLOTS = ['top', 'outer', 'bottom', 'shoes'];
+const WSLOTS = ['top', 'outer', 'bottom', 'shoes', 'hair', 'glasses'];
+const WSLOT_DEF = {top:'usual', outer:'none', bottom:'usual', shoes:'usual', hair:'bun', glasses:'on'};
+const WNOCOL = {glasses:true, hair:true};
+const WONLY = {hair:'marta'};
 let WARD_PREVIEW = null;
-const wardDefault = () => ({top:'usual', outer:'none', bottom:'usual', shoes:'usual', col:{}});
+const wardDefault = () => Object.assign({}, WSLOT_DEF, {col:{}});
 function wardNorm(o){
   const r = wardDefault(); if (!o) return r;
   WSLOTS.forEach(k => { if (WARD[k].some(x => x[0] === o[k])) r[k] = o[k]; const cc = o.col && o.col[k]; if (typeof cc === 'string' && WCOL.some(x => x[0] === cc)) r.col[k] = cc; });
@@ -1184,7 +1190,7 @@ function wardNorm(o){
 function wearOf(who){
   const o = wardNorm(WARD_PREVIEW && WARD_PREVIEW.who === who ? WARD_PREVIEW.o : (S.outfits && S.outfits[who]));
   const col = k => o.col[k] || WDEF[o[k]] || '#888888';
-  return {top:o.top, outer:o.outer, bottom:o.bottom, shoes:o.shoes, tc:col('top'), oc:col('outer'), bc:col('bottom'), sc:col('shoes')};
+  return {top:o.top, outer:o.outer, bottom:o.bottom, shoes:o.shoes, glasses:o.glasses, hair:o.hair, tc:col('top'), oc:col('outer'), bc:col('bottom'), sc:col('shoes')};
 }
 function mixC(hex, f){ const n = parseInt(hex.slice(1), 16), m = f < 0 ? 0 : 255, k = Math.abs(f); const ch = v => Math.round(v + (m - v) * k); return `rgb(${ch(n >> 16)},${ch(n >> 8 & 255)},${ch(n & 255)})`; }
 const isLight = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) > 165; };
@@ -1360,38 +1366,105 @@ function arm(c, L, who, sx, s, W){
   }
   c.fillStyle = L.skin; c.beginPath(); c.arc(hx, hy + 1, 3.1, 0, 7); c.fill();
 }
-const JILL_BACK = (() => { const a = []; for (let d = -205, i = 0; d <= 25; d += 21, i++){ const r = d * Math.PI / 180; a.push([Math.cos(r) * 20, Math.sin(r) * 20 - 2, 8.6 + (i % 2) * 1.6]); } a.push([-21, 6, 8.5], [-19, 14, 7.2], [20, 3, 7.5], [17, 10, 6]); return a; })();
-const JILL_FRONT = [[-13, -14, 7], [-5, -18, 7.6], [4, -18, 7.2], [12, -14, 6.8], [17, -8, 5.5]];
-function head(c, L, who, t){
+/* Jill: soft Japanese perm (ゆるふわ) — airy see-through bangs, loose S-waves to the shoulders, curled ends */
+const JILL_CURLS = [[-26.5, 2, 5], [-27, 9.5, 5.2], [-23.5, 15.5, 5], [-17, 18.5, 4.5], [-10.5, 17, 4], [25.5, 1, 4.8], [26, 8.5, 5], [22.5, 14, 4.6], [17, 16.5, 4]];
+function jillHairBack(c, L, hy){
+  c.fillStyle = L.hair; c.beginPath();
+  c.moveTo(-2, hy - 27);
+  c.bezierCurveTo(16, hy - 28, 27, hy - 18, 26, hy - 4);
+  c.bezierCurveTo(26, hy + 3, 28, hy + 9, 22, hy + 15);
+  c.lineTo(10, hy + 14); c.lineTo(-10, hy + 15);
+  c.bezierCurveTo(-23, hy + 18, -29, hy + 8, -27, hy - 1);
+  c.bezierCurveTo(-29, hy - 16, -18, hy - 27, -2, hy - 27);
+  c.closePath(); c.fill();
+  JILL_CURLS.forEach(([x, y, r0]) => { c.beginPath(); c.arc(x, hy + y, r0, 0, 7); c.fill(); });
+  c.strokeStyle = L.hairHi; c.lineWidth = 1.3; c.lineCap = 'round';
+  [[-24, -7, -3.2], [-20, -3, 2.8]].forEach(([x0, y0, a]) => { c.beginPath(); c.moveTo(x0, hy + y0); c.quadraticCurveTo(x0 - a, hy + y0 + 4.5, x0, hy + y0 + 8.5); c.quadraticCurveTo(x0 + a, hy + y0 + 12.5, x0 - 1, hy + y0 + 17); c.stroke(); });
+  [[-27, 9.5], [-23.5, 15.5], [26, 8.5], [22.5, 14]].forEach(([x, y]) => { c.beginPath(); c.arc(x, hy + y, 2.8, -.6, 2.6); c.stroke(); });
+}
+function jillHairFront(c, L, hy){
+  /* center part (中分) with curtain bangs falling to both sides */
+  c.fillStyle = L.hair; c.beginPath();
+  c.moveTo(-22, hy + 1);
+  c.bezierCurveTo(-24, hy - 22, -8, hy - 28, 4, hy - 26);
+  c.bezierCurveTo(16, hy - 25, 24, hy - 16, 23, hy - 3);
+  c.bezierCurveTo(25.5, hy + 4, 24.5, hy + 10, 19, hy + 12.5);
+  c.bezierCurveTo(15, hy + 13.5, 14, hy + 9, 16.5, hy + 7);
+  c.bezierCurveTo(17.5, hy + 3, 17, hy, 14.5, hy - 4);
+  c.bezierCurveTo(10, hy - 7, 6, hy - 13, 3, hy - 19);
+  c.bezierCurveTo(0, hy - 13, -5, hy - 7, -10.5, hy - 4);
+  c.bezierCurveTo(-14, hy - 2, -16, hy, -16.5, hy + 3);
+  c.quadraticCurveTo(-19.5, hy + 4, -22, hy + 1);
+  c.closePath(); c.fill();
+  c.strokeStyle = L.hairHi; c.lineWidth = 1.2; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(1.5, hy - 22.5); c.quadraticCurveTo(-5, hy - 17, -12.5, hy - 9); c.stroke();
+  c.beginPath(); c.moveTo(4.5, hy - 22.5); c.quadraticCurveTo(11, hy - 17, 17, hy - 8); c.stroke();
+  c.beginPath(); c.moveTo(20, hy - 6); c.quadraticCurveTo(22.5, hy + 1, 20.5, hy + 6); c.quadraticCurveTo(19, hy + 9, 20.5, hy + 11); c.stroke();
+  c.beginPath(); c.moveTo(-19, hy - 6); c.quadraticCurveTo(-20.5, hy - 1, -18.5, hy + 2); c.stroke();
+  c.strokeStyle = 'rgba(243,210,181,.55)'; c.lineWidth = .9; c.beginPath(); c.moveTo(3, hy - 19.5); c.quadraticCurveTo(3.4, hy - 23.5, 2.6, hy - 26.5); c.stroke();
+}
+function martaHairLong(c, L){
+  const hy = -74;
+  c.fillStyle = L.hair; c.beginPath();
+  c.moveTo(-20, hy - 8); c.quadraticCurveTo(-26, hy, -25.5, hy + 14); c.lineTo(-25, hy + 44);
+  c.quadraticCurveTo(-24, hy + 47, -20, hy + 46.5); c.lineTo(-10, hy + 47.5); c.lineTo(10, hy + 46);
+  c.quadraticCurveTo(15, hy + 46, 16.5, hy + 42); c.lineTo(20, hy + 10); c.quadraticCurveTo(21, hy - 4, 12, hy - 8);
+  c.closePath(); c.fill();
+  c.strokeStyle = L.hairHi; c.lineWidth = 1.1; c.lineCap = 'round';
+  [[-22.5, 6, 42], [-19, 10, 44]].forEach(([x, y0, y1]) => { c.beginPath(); c.moveTo(x, hy + y0); c.lineTo(x - .4, hy + y1); c.stroke(); });
+}
+function head(c, L, who, t, W){
   const hy = -74, r = 21;
   const blink = (t % (who === 'jill' ? 4.3 : 5.1)) < .13;
-  if (who === 'jill'){
-    c.fillStyle = L.hair; JILL_BACK.forEach(([x, y, rr0]) => { c.beginPath(); c.arc(x, hy + y, rr0, 0, 7); c.fill(); });
-  } else {
+  if (who === 'jill') jillHairBack(c, L, hy);
+  else {
     c.fillStyle = L.hair; c.beginPath(); c.arc(-1, hy - 1, r + 1.6, 0, 7); c.fill();
+    if (W && W.hair === 'down'){ c.beginPath(); c.moveTo(-r - 2.6, hy - 2); c.lineTo(-r - 3.4, hy + 14); c.lineTo(-r + 6, hy + 14); c.lineTo(-r + 4, hy - 2); c.closePath(); c.fill(); }
+    else {
     c.beginPath(); c.arc(-2, hy - r - 9, 9.8, 0, 7); c.fill();
     c.strokeStyle = L.hairHi; c.lineWidth = 1.2; c.beginPath(); c.arc(-2, hy - r - 9, 5.6, .4, 4.8); c.stroke();
     c.fillStyle = '#1d1d22'; rr(c, -8, hy - r - 2, 12, 3, 1.2); c.fill();
+    }
   }
   c.fillStyle = L.skin; c.beginPath(); c.arc(0, hy, r, 0, 7); c.fill();
   c.beginPath(); c.arc(-r + 2, hy + 2, 4, 0, 7); c.fill();
-  if (who === 'jill'){
-    c.fillStyle = L.hair; JILL_FRONT.forEach(([x, y, rr0]) => { c.beginPath(); c.arc(x, hy + y, rr0, 0, 7); c.fill(); });
-    c.fillStyle = L.hairHi; [[-6, -22, 2.2], [6, -21, 1.8], [-18, -6, 1.8]].forEach(([x, y, rr0]) => { c.beginPath(); c.arc(x, hy + y, rr0, 0, 7); c.fill(); });
-  } else {
-    c.fillStyle = L.hair; c.beginPath(); c.moveTo(-r - .6, hy - 1); c.quadraticCurveTo(-r, hy - r - 3, 2, hy - r - 1.5); c.quadraticCurveTo(r + 1.4, hy - r + 1, r + .6, hy - 5); c.quadraticCurveTo(12, hy - 14, -1, hy - 13); c.quadraticCurveTo(-13, hy - 12, -r - .6, hy - 1); c.fill();
-    c.strokeStyle = L.hairHi; c.lineWidth = 1; c.beginPath(); c.moveTo(-6, hy - 18); c.quadraticCurveTo(4, hy - 21, 13, hy - 14); c.stroke();
-    c.strokeStyle = L.hair; c.lineWidth = 1.4; c.beginPath(); c.moveTo(r - 2, hy - 4); c.quadraticCurveTo(r + 2, hy + 4, r - 1, hy + 10); c.stroke();
+  if (who === 'jill') jillHairFront(c, L, hy);
+  else {
+    /* Marta: center part (中分) */
+    const down = W && W.hair === 'down';
+    c.fillStyle = L.hair; c.beginPath();
+    c.moveTo(-r - .8, hy + 1);
+    c.bezierCurveTo(-r - 1.5, hy - 18, -9, hy - r - 4, 2.5, hy - r - 2.5);
+    c.bezierCurveTo(14, hy - r - 4, r + 2, hy - 16, r + .8, hy - 2);
+    c.bezierCurveTo(r - 2, hy - 8, 11, hy - 14, 2.5, hy - 17.5);
+    c.bezierCurveTo(-6, hy - 14, -14, hy - 9, -r - .8, hy + 1);
+    c.closePath(); c.fill();
+    c.strokeStyle = L.hairHi; c.lineWidth = 1; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, hy - 21); c.quadraticCurveTo(-8, hy - 19, -15, hy - 9); c.stroke();
+    c.beginPath(); c.moveTo(5, hy - 21); c.quadraticCurveTo(13, hy - 19, 18, hy - 9); c.stroke();
+    c.strokeStyle = 'rgba(246,220,203,.6)'; c.lineWidth = .9; c.beginPath(); c.moveTo(2.5, hy - 17.8); c.quadraticCurveTo(2.9, hy - 21, 2.3, hy - r - 2.2); c.stroke();
+    if (down){
+      c.fillStyle = L.hair;
+      c.beginPath(); c.moveTo(r - 3, hy - 9); c.quadraticCurveTo(r + 3, hy - 7, r + 3, hy + 1); c.lineTo(r + 4.4, hy + 32); c.quadraticCurveTo(r + 1.4, hy + 35, r - 2.4, hy + 32); c.lineTo(r - 2.2, hy + 3); c.quadraticCurveTo(r - 2, hy - 4, r - 3, hy - 9); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(-r + 3, hy - 8); c.quadraticCurveTo(-r - 3, hy - 5, -r - 3, hy + 4); c.lineTo(-r - 4.5, hy + 30); c.quadraticCurveTo(-r - 1.5, hy + 33, -r + 2, hy + 30); c.lineTo(-r + 3, hy + 6); c.quadraticCurveTo(-r + 4, hy - 2, -r + 3, hy - 8); c.closePath(); c.fill();
+      c.strokeStyle = L.hairHi; c.lineWidth = 1; c.beginPath(); c.moveTo(r + 1, hy); c.lineTo(r + 2, hy + 28); c.moveTo(-r - 1, hy + 2); c.lineTo(-r - 2, hy + 27); c.stroke();
+    } else { c.strokeStyle = L.hair; c.lineWidth = 1.4; c.beginPath(); c.moveTo(r - 2, hy - 4); c.quadraticCurveTo(r + 2, hy + 4, r - 1, hy + 10); c.stroke(); }
   }
   const ey = hy + 1, ex = [-4, 9];
   ex.forEach(x => {
     if (blink){ c.strokeStyle = '#2b1d16'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x - 2.4, ey); c.lineTo(x + 2.4, ey); c.stroke(); }
-    else { c.fillStyle = L.eye; c.beginPath(); c.arc(x, ey, 2.6, 0, 7); c.fill(); c.fillStyle = '#121014'; c.beginPath(); c.arc(x + .3, ey + .2, 1.25, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x - .8, ey - .9, .8, 0, 7); c.fill(); }
+    else { c.fillStyle = L.eye; c.beginPath(); c.arc(x, ey, 2.6, 0, 7); c.fill(); c.fillStyle = '#121014'; c.beginPath(); c.arc(x + .3, ey + .2, 1.25, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x - .8, ey - .9, .8, 0, 7); c.fill();
+      if (who === 'marta'){ const k = x < 2 ? -1 : 1; c.strokeStyle = '#3a2a22'; c.lineWidth = .9; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + k * 1.9, ey - 2); c.lineTo(x + k * 3.4, ey - 3.3); c.moveTo(x + k * 2.6, ey - 1); c.lineTo(x + k * 4, ey - 1.9); c.stroke(); } }
   });
-  c.fillStyle = 'rgba(255,255,255,.08)'; ex.forEach(x => { c.beginPath(); c.arc(x, ey, 6.2, 0, 7); c.fill(); });
-  c.strokeStyle = L.frame; c.lineWidth = who === 'jill' ? 1.6 : 1.3;
-  ex.forEach(x => { c.beginPath(); c.arc(x, ey, 6.2, 0, 7); c.stroke(); });
-  c.beginPath(); c.moveTo(ex[0] + 6, ey - 1); c.quadraticCurveTo(2.5, ey - 3, ex[1] - 6, ey - 1); c.moveTo(ex[0] - 6, ey - .5); c.lineTo(-r + 3, ey - 2); c.stroke();
+  if (!W || W.glasses !== 'off'){
+    c.fillStyle = 'rgba(255,255,255,.08)'; ex.forEach(x => { c.beginPath(); c.arc(x, ey, 6.2, 0, 7); c.fill(); });
+    c.strokeStyle = L.frame; c.lineWidth = who === 'jill' ? 1.6 : 1.3;
+    ex.forEach(x => { c.beginPath(); c.arc(x, ey, 6.2, 0, 7); c.stroke(); });
+    c.beginPath(); c.moveTo(ex[0] + 6, ey - 1); c.quadraticCurveTo(2.5, ey - 3, ex[1] - 6, ey - 1); c.moveTo(ex[0] - 6, ey - .5); c.lineTo(-r + 3, ey - 2); c.stroke();
+  } else if (!blink){
+    c.strokeStyle = '#2b1d16'; c.lineWidth = 1.1; c.lineCap = 'round';
+    ex.forEach(x => { c.beginPath(); c.arc(x, ey + .4, 3.3, 1.12 * Math.PI, 1.62 * Math.PI); c.stroke(); });
+  }
   c.fillStyle = 'rgba(240,120,120,.34)'; ell(c, -6, hy + 10, 3.6, 2); c.fill(); ell(c, 12, hy + 10, 3.4, 2); c.fill();
   c.fillStyle = 'rgba(150,90,70,.45)'; c.beginPath(); c.arc(4, hy + 6.5, .9, 0, 7); c.fill();
   c.strokeStyle = '#7a3b34'; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); c.arc(3.5, hy + 10.5, 3, .2 * Math.PI, .8 * Math.PI); c.stroke();
@@ -2351,7 +2424,7 @@ function renderAbout(){
     <li>The bench is private. Write down a worry there before you send anything.</li>
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
-    <li>Wardrobe: dress your character from your window. The other sees it on the street.</li>
+    <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
     <li>No read receipts. No “last seen”. No streaks. No timers. Nothing here needs a reply.</li></ul></div>
     <div class="sec"><h3>You are ${esc(nameOf(ME))}</h3>`;
   if (Store.mode === 'demo') h += `<p class="small muted">This is a demo. It is saved only in this browser.</p><div class="row"><button class="btn ghost small" type="button" data-act="demo-switch">Play as ${on}</button><button class="link" type="button" data-act="demo-reset">Reset the demo</button></div>`;
@@ -2382,9 +2455,10 @@ function renderWardrobe(){
     ${changed ? `<button class="link" type="button" data-act="ward-undo">Undo changes</button>` : ''}<button class="link" type="button" data-act="ward-usual">Back to my usual clothes</button></div></div>
     <p class="small muted">Try things on in the mirror. Nothing changes on the street until you tap “Wear this”. No one gets a message. ${on} just sees you on the street.</p>`;
   WSLOTS.forEach(k => {
-    const v = d[k], def = k === 'outer' ? 'none' : 'usual', cur = d.col[k] || WDEF[v];
+    if (WONLY[k] && WONLY[k] !== ME) return;
+    const v = d[k], def = WSLOT_DEF[k], cur = d.col[k] || WDEF[v];
     h += `<div class="sec"><h3>${WARD_NAME[k]}</h3><div class="chips">${WARD[k].map(([id, l]) => chip('ward-pick', id, l, v === id, `data-slot="${k}"`)).join('')}</div>`;
-    if (v !== def) h += `<div class="swatches" role="group" aria-label="${WARD_NAME[k]} color">${WCOL.map(([hex, nm]) => `<button type="button" class="sw${cur === hex ? ' on' : ''}" data-act="ward-col" data-slot="${k}" data-v="${hex}" style="--c:${hex}" aria-label="${nm}" aria-pressed="${cur === hex}" title="${nm}"></button>`).join('')}</div>`;
+    if (v !== def && !WNOCOL[k]) h += `<div class="swatches" role="group" aria-label="${WARD_NAME[k]} color">${WCOL.map(([hex, nm]) => `<button type="button" class="sw${cur === hex ? ' on' : ''}" data-act="ward-col" data-slot="${k}" data-v="${hex}" style="--c:${hex}" aria-label="${nm}" aria-pressed="${cur === hex}" title="${nm}"></button>`).join('')}</div>`;
     h += `</div>`;
   });
   return h;
@@ -2405,7 +2479,7 @@ ACT['ward-usual'] = () => { UI.ward.d = wardDefault(); renderSheet(); };
 ACT['ward-undo'] = () => { UI.ward.d = wardNorm(S.outfits[ME]); renderSheet(); };
 ACT['ward-save'] = () => {
   const d = wardNorm(UI.ward.d);
-  put('outfits', ME, Object.assign({p:ME, at:now()}, d)).then(ok => { if (ok){ UI.ward.d = wardNorm(d); toast('Looking good! Your character changed clothes.'); renderSheet(); } });
+  put('outfits', ME, Object.assign({p:ME, at:now()}, d)).then(ok => { if (ok){ UI.ward.d = wardNorm(d); toast('Looking good! Your character is updated on the street.'); renderSheet(); } });
 };
 ACT['demo-switch'] = () => switchDemo();
 ACT['demo-reset'] = () => { Demo.data = demoSeed(); Demo.save(); COLS.forEach(c => Demo.notify(c)); Demo.notify(Store.privCol); toast('Demo reset.'); };
