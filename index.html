@@ -357,6 +357,9 @@ ol.depth li b{font-size:19px}
 .toast{font-size:17px}
 @media (max-width:760px){.sheet{width:auto}}
 .sheet-body > *{flex-shrink:0}
+.today-big{display:flex;gap:14px;align-items:center;background:#fff7e6;border:1px solid #efd29a;border-radius:16px;padding:14px 16px}
+.today-big .te{font-size:44px;line-height:1}
+.today-big .tl{font-family:var(--display);font-size:24px;line-height:1.15;color:#181a2b}
 .fri-weather{font-size:24px;margin:2px 0}
 .batt{display:inline-flex;gap:2px;vertical-align:middle;margin-right:4px}
 .batt i{width:10px;height:15px;border-radius:2px;background:#e3d9c5;display:inline-block}
@@ -382,6 +385,13 @@ ol.depth li b{font-size:19px}
 .tmsg .tw{font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)}
 .pill,.word,.clocks{white-space:nowrap}
 @media (max-width:520px){.hud{padding:10px}.brand{padding:6px 10px}.word{font-size:21px}.clocks{font-size:14px}.pill{padding:6px 10px;font-size:14.5px}.pill .lw{display:none}}
+.ward-top{display:flex;gap:16px;align-items:center;position:sticky;top:-18px;z-index:3;background:var(--ink);margin:-18px -22px 0;padding:14px 22px 12px;border-bottom:1px solid var(--line)}
+.ward-top .stack{flex:1;min-width:0;align-items:flex-start}
+.ward-mirror{width:132px;height:157px;border-radius:16px;background:radial-gradient(circle at 50% 35%,#3d3a63,#1d2036 75%);box-shadow:inset 0 0 0 3px rgba(255,214,150,.55),0 6px 18px rgba(0,0,0,.2);flex-shrink:0}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sw{width:32px;height:32px;border-radius:50%;background:var(--c);border:2px solid rgba(29,32,51,.28);cursor:pointer;padding:0}
+.sw.on{outline:3px solid #c9772e;outline-offset:2px}
+.sw:focus-visible{outline:3px solid #2c4470;outline-offset:2px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -391,6 +401,7 @@ ol.depth li b{font-size:19px}
 <header class="hud">
   <div class="brand"><span class="word">Dobranocka</span><span class="clocks" id="clocks"></span></div>
   <div class="hud-r">
+    <button class="pill" id="todayPill" type="button" hidden></button>
     <button class="pill" id="lanternPill" type="button" aria-label="Lanterns lit"></button>
     <button class="pill" id="mePill" type="button">How it works</button>
   </div>
@@ -543,7 +554,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -660,6 +671,10 @@ function goodWindows(days){
 }
 function slotFits(s, d){ const bad = []; ['jill','marta'].forEach(p => { for (let t = s; t < s + (d || 60) * 60000; t += H1){ if (!freeAt(p, Math.floor(t / H1) * H1)){ bad.push(p); break; } } }); return bad; }
 function lastSeen(){ const st = S.priv.state; return (st && st.lastSeen) || 0; }
+/* badges = only what is NEW since you last opened the app (or since you last opened that place). Never a to-do count. */
+let SINCE0 = null; const VIS = {};
+function badgeSince(place){ return Math.max(SINCE0 == null ? lastSeen() : SINCE0, VIS[place] || 0); }
+function quietMode(){ const st = S.priv.settings; return !!(st && st.quiet); }
 
 /* ================= demo seed ================= */
 function demoSeed(){
@@ -1128,53 +1143,220 @@ function drawCat(c, t){
 function drawSteam(c, t){ if (reduceMotion) return; for (let k = 0; k < 3; k++){ const ph = (t * .5 + k / 3) % 1; c.strokeStyle = `rgba(240,240,250,${.35 * (1 - ph)})`; c.lineWidth = 3; c.beginPath(); const sx = 2033 + k * 10; c.moveTo(sx, 362); c.quadraticCurveTo(sx + Math.sin(t * 2 + k) * 6, 362 - ph * 30, sx + Math.sin(t + k) * 4, 352 - ph * 46); c.stroke(); } }
 
 /* ---------- characters ---------- */
-function drawChar(c, who, x, y, face, phase, moving, t, label){
-  const L = LOOK[who];
+function drawChar(c, who, x, y, face, phase, moving, t, label, ldx){
+  ldx = ldx || 0;
+  const L = LOOK[who], W = wearOf(who);
   c.save(); c.translate(x, y);
   c.fillStyle = 'rgba(5,6,18,.38)'; ell(c, 0, 1, 17, 3.5); c.fill();
   c.save(); c.scale(face, 1);
   const bob = moving ? -Math.abs(Math.sin(phase)) * 2.4 : Math.sin(t * 1.8) * .5;
   c.translate(0, bob);
   const sw = moving ? Math.sin(phase) : 0;
-  arm(c, L, who, -9, sw * 5);
-  leg(c, L, who, -5, -sw * 4); leg(c, L, who, 5, sw * 4);
-  torso(c, L, who);
-  arm(c, L, who, 9, -sw * 5);
+  arm(c, L, who, -9, sw * 5, W);
+  leg(c, L, who, -5, -sw * 4, W); leg(c, L, who, 5, sw * 4, W);
+  if (W.bottom === 'skirt') skirtDraw(c, W, sw);
+  if (W.outer !== 'down') torso(c, L, who, W);
+  if (W.outer !== 'none') outerDraw(c, L, W);
+  arm(c, L, who, 9, -sw * 5, W);
   head(c, L, who, t);
   c.restore();
-  if (label){ c.font = '700 15px "Atkinson Hyperlegible", sans-serif'; const tw = c.measureText(label).width + 18; c.fillStyle = 'rgba(6,8,22,.94)'; rr(c, -tw / 2, -138, tw, 23, 11.5); c.fill(); c.strokeStyle = who === 'jill' ? '#ffd28c' : '#b8e0ee'; c.lineWidth = 1.2; rr(c, -tw / 2, -138, tw, 23, 11.5); c.stroke(); c.fillStyle = who === 'jill' ? '#ffd28c' : '#c4e6f2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, 0, -126.5); }
+  if (label){ c.font = '700 15px "Atkinson Hyperlegible", sans-serif'; const tw = c.measureText(label).width + 18; c.fillStyle = 'rgba(6,8,22,.94)'; rr(c, ldx - tw / 2, -138, tw, 23, 11.5); c.fill(); c.strokeStyle = who === 'jill' ? '#ffd28c' : '#b8e0ee'; c.lineWidth = 1.2; rr(c, ldx - tw / 2, -138, tw, 23, 11.5); c.stroke(); c.fillStyle = who === 'jill' ? '#ffd28c' : '#c4e6f2'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, ldx, -126.5); }
   c.restore();
 }
-function leg(c, L, who, hx, s){
-  const tw = who === 'jill' ? 4.6 : 4.0, bw = who === 'jill' ? 6.8 : 4.0;
-  c.fillStyle = L.jeans; c.beginPath(); c.moveTo(hx - tw, -31); c.lineTo(hx + tw, -31); c.lineTo(hx + s + bw, -6); c.lineTo(hx + s - bw, -6); c.closePath(); c.fill();
-  c.fillStyle = L.jeansShade; c.beginPath(); c.moveTo(hx + tw - 1.6, -31); c.lineTo(hx + tw, -31); c.lineTo(hx + s + bw, -6); c.lineTo(hx + s + bw - 2.2, -6); c.closePath(); c.fill();
-  const fx = hx + s;
-  c.fillStyle = L.shoe; rr(c, fx - 6, -7.5, 14, 6.5, 3); c.fill();
-  c.fillStyle = L.sole; c.fillRect(fx - 6, -2.2, 14, 2.2);
-  if (who === 'jill'){ c.strokeStyle = '#3b3b48'; c.lineWidth = .8; rr(c, fx - 6, -7.5, 14, 6.5, 3); c.stroke(); }
-  else { c.strokeStyle = '#cfc8b9'; c.lineWidth = .7; c.beginPath(); c.moveTo(fx - 2, -6.5); c.lineTo(fx + 5, -6.5); c.stroke(); }
+/* ---------- wardrobe ---------- */
+const WARD = {
+  top:[['usual','My usual'],['tee','T-shirt'],['hoodie','Hoodie'],['shirt','Shirt']],
+  outer:[['none','Nothing'],['down','Down jacket'],['coat','Coat'],['trench','Trench coat'],['suit','Suit']],
+  bottom:[['usual','My usual'],['track','Track pants'],['shorts','Shorts'],['barrel','Barrel jeans'],['wide','Wide pants'],['skirt','Skirt'],['suitpants','Suit trousers']],
+  shoes:[['usual','My usual'],['loafer','Penny loafers'],['sneaker','Sneakers']]
+};
+const WARD_NAME = {top:'Top', outer:'Jacket or coat', bottom:'Bottoms', shoes:'Shoes'};
+const WCOL = [['#f4f2ec','White'],['#1f2026','Black'],['#8d929b','Grey'],['#bcd3ea','Sky blue'],['#2c4470','Navy'],['#5a7cb3','Denim'],['#d2bd92','Beige'],['#a8784a','Camel'],['#5b3a26','Brown'],['#6e2a33','Burgundy'],['#3d6a50','Green'],['#e8a6b8','Pink'],['#e7c14a','Yellow']];
+const WDEF = {tee:'#f4f2ec', hoodie:'#8d929b', shirt:'#bcd3ea', down:'#1f2026', coat:'#a8784a', trench:'#d2bd92', suit:'#2c4470', track:'#1f2026', shorts:'#d2bd92', barrel:'#5a7cb3', wide:'#1f2026', skirt:'#6e2a33', suitpants:'#2c4470', loafer:'#5b3a26', sneaker:'#f4f2ec'};
+const WSLOTS = ['top', 'outer', 'bottom', 'shoes'];
+let WARD_PREVIEW = null;
+const wardDefault = () => ({top:'usual', outer:'none', bottom:'usual', shoes:'usual', col:{}});
+function wardNorm(o){
+  const r = wardDefault(); if (!o) return r;
+  WSLOTS.forEach(k => { if (WARD[k].some(x => x[0] === o[k])) r[k] = o[k]; const cc = o.col && o.col[k]; if (typeof cc === 'string' && WCOL.some(x => x[0] === cc)) r.col[k] = cc; });
+  return r;
 }
-function torso(c, L, who){
-  if (who === 'jill'){
-    c.fillStyle = L.top; rr(c, -12, -56, 24, 27, 7); c.fill();
-    c.fillStyle = L.topShade; c.fillRect(7, -54, 4, 23);
-    c.fillStyle = L.skin; c.beginPath(); c.arc(0, -56, 4, 0, Math.PI); c.fill();
+function wearOf(who){
+  const o = wardNorm(WARD_PREVIEW && WARD_PREVIEW.who === who ? WARD_PREVIEW.o : (S.outfits && S.outfits[who]));
+  const col = k => o.col[k] || WDEF[o[k]] || '#888888';
+  return {top:o.top, outer:o.outer, bottom:o.bottom, shoes:o.shoes, tc:col('top'), oc:col('outer'), bc:col('bottom'), sc:col('shoes')};
+}
+function mixC(hex, f){ const n = parseInt(hex.slice(1), 16), m = f < 0 ? 0 : 255, k = Math.abs(f); const ch = v => Math.round(v + (m - v) * k); return `rgb(${ch(n >> 16)},${ch(n >> 8 & 255)},${ch(n & 255)})`; }
+const isLight = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) > 165; };
+function skinLeg(c, L, hx, s, y0){
+  const xa = hx + s * ((y0 + 31) / 25);
+  c.fillStyle = L.skin; c.beginPath(); c.moveTo(xa - 3.3, y0); c.lineTo(xa + 3.3, y0); c.lineTo(hx + s + 3, -6); c.lineTo(hx + s - 3, -6); c.closePath(); c.fill();
+}
+function leg(c, L, who, hx, s, W){
+  const b = W.bottom, fx = hx + s, out = hx < 0 ? -1 : 1;
+  if (b === 'usual'){
+    const tw = who === 'jill' ? 4.6 : 4.0, bw = who === 'jill' ? 6.8 : 4.0;
+    c.fillStyle = L.jeans; c.beginPath(); c.moveTo(hx - tw, -31); c.lineTo(hx + tw, -31); c.lineTo(hx + s + bw, -6); c.lineTo(hx + s - bw, -6); c.closePath(); c.fill();
+    c.fillStyle = L.jeansShade; c.beginPath(); c.moveTo(hx + tw - 1.6, -31); c.lineTo(hx + tw, -31); c.lineTo(hx + s + bw, -6); c.lineTo(hx + s + bw - 2.2, -6); c.closePath(); c.fill();
+  } else if (b === 'shorts'){
+    skinLeg(c, L, hx, s, -21);
+    const xm = hx + s * (10 / 25);
+    c.fillStyle = W.bc; c.beginPath(); c.moveTo(hx - 5, -32); c.lineTo(hx + 5, -32); c.lineTo(xm + 5.8, -19); c.lineTo(xm - 5.8, -19); c.closePath(); c.fill();
+    c.fillStyle = mixC(W.bc, -.22); c.fillRect(Math.min(xm - 5.8, xm + 5.8), -20.4, 11.6, 1.4);
+  } else if (b === 'skirt'){
+    skinLeg(c, L, hx, s, -26);
   } else {
-    c.fillStyle = L.top; rr(c, -13, -56, 26, 28, 8); c.fill();
-    c.fillStyle = L.topShade; rr(c, -6, -59, 12, 7, 3); c.fill();
-    c.strokeStyle = 'rgba(220,220,230,.35)'; c.lineWidth = .8; c.beginPath(); c.moveTo(0, -58); c.lineTo(0, -40); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 14; i++) c.fillRect(-11 + (i * 7) % 22, -52 + Math.floor(i / 3) * 5, 1.4, 1.4);
+    const P = {track:[4.4, 3.4, -6], suitpants:[4.4, 4.0, -6], wide:[5.4, 7.6, -4.2], barrel:[4.4, 3.6, -6]}[b];
+    const [tw, bw, yb] = P, col = W.bc, sh = mixC(col, -.2);
+    c.fillStyle = col; c.beginPath(); c.moveTo(hx - tw, -32);
+    c.lineTo(hx + tw, -32);
+    if (b === 'barrel'){
+      const mx = hx + s * .5;
+      c.quadraticCurveTo(mx + (out > 0 ? 9 : 6.2), -18, fx + bw, yb); c.lineTo(fx - bw, yb); c.quadraticCurveTo(mx - (out < 0 ? 9 : 6.2), -18, hx - tw, -32);
+    } else { c.lineTo(fx + bw, yb); c.lineTo(fx - bw, yb); }
+    c.closePath(); c.fill();
+    c.strokeStyle = sh; c.lineWidth = 1;
+    if (b === 'track'){
+      c.fillStyle = sh; c.fillRect(fx - bw, yb - 2.4, bw * 2, 2.4);
+      c.strokeStyle = isLight(col) ? '#3a3d4a' : '#f4f2ec'; c.lineWidth = .9;
+      [0, 1.5].forEach(o => { c.beginPath(); c.moveTo(hx + out * (tw - 1 - o), -31.5); c.lineTo(fx + out * (bw - .8 - o * .7), yb - 2.6); c.stroke(); });
+    } else if (b === 'suitpants'){
+      c.strokeStyle = mixC(col, .14); c.lineWidth = .8; c.beginPath(); c.moveTo(hx, -30); c.lineTo(fx, yb - .5); c.stroke();
+    } else if (b === 'barrel'){
+      c.beginPath(); c.moveTo(hx + out * 1.5, -31); c.quadraticCurveTo(hx + s * .5 + out * 5.5, -18, fx + out * 1.5, yb); c.stroke();
+      c.fillStyle = sh; c.fillRect(fx - bw, yb - 1.8, bw * 2, 1.8);
+    } else if (b === 'wide'){
+      c.fillStyle = sh; c.beginPath(); c.moveTo(hx + out * (tw - 1.4), -31); c.lineTo(hx + out * tw, -31); c.lineTo(fx + out * bw, yb); c.lineTo(fx + out * (bw - 2.6), yb); c.closePath(); c.fill();
+      c.strokeStyle = mixC(col, isLight(col) ? -.3 : .22); c.lineWidth = 1; c.beginPath(); c.moveTo(hx - out * (tw - .6), -30); c.lineTo(fx - out * (bw - .6), yb); c.stroke();
+    }
+  }
+  shoe(c, L, who, fx, W, b === 'shorts' || b === 'skirt');
+}
+function shoe(c, L, who, fx, W, bare){
+  const k = W.shoes;
+  if (k === 'usual'){
+    c.fillStyle = L.shoe; rr(c, fx - 6, -7.5, 14, 6.5, 3); c.fill();
+    c.fillStyle = L.sole; c.fillRect(fx - 6, -2.2, 14, 2.2);
+    if (who === 'jill'){ c.strokeStyle = '#3b3b48'; c.lineWidth = .8; rr(c, fx - 6, -7.5, 14, 6.5, 3); c.stroke(); }
+    else { c.strokeStyle = '#cfc8b9'; c.lineWidth = .7; c.beginPath(); c.moveTo(fx - 2, -6.5); c.lineTo(fx + 5, -6.5); c.stroke(); }
+  } else if (k === 'sneaker'){
+    if (bare){ c.fillStyle = '#f7f5ef'; c.fillRect(fx - 3.4, -11, 6.8, 4); }
+    const col = W.sc, lt = isLight(col);
+    c.fillStyle = col; rr(c, fx - 6.2, -8.4, 14.6, 7.2, 3.4); c.fill();
+    c.fillStyle = lt ? '#d8d2c4' : '#f7f5ef'; c.fillRect(fx - 6.4, -2.8, 15, 2.8);
+    c.strokeStyle = lt ? '#9a9486' : mixC(col, .35); c.lineWidth = .9; c.beginPath(); c.moveTo(fx - 1.5, -5.6); c.quadraticCurveTo(fx + 2, -3.4, fx + 6, -5.4); c.stroke();
+    c.strokeStyle = lt ? '#8a8578' : '#f7f5ef'; c.lineWidth = .7; c.beginPath(); c.moveTo(fx + .5, -8); c.lineTo(fx + 1.5, -6.6); c.moveTo(fx + 2.6, -7.8); c.lineTo(fx + 3.6, -6.4); c.stroke();
+  } else {
+    const col = W.sc;
+    c.fillStyle = col; rr(c, fx - 6.4, -6.6, 15, 5.8, 2.8); c.fill();
+    c.fillStyle = mixC(col, -.4); c.fillRect(fx - 6.6, -1.6, 15.4, 1.6);
+    c.fillStyle = mixC(col, -.25); c.fillRect(fx + .4, -6.4, 5, 1.7);
+    c.fillStyle = '#e2b25a'; c.fillRect(fx + 2.1, -6.1, 1.6, 1.1);
+    c.strokeStyle = mixC(col, .25); c.lineWidth = .6; c.beginPath(); c.moveTo(fx - 4.5, -5.6); c.lineTo(fx - .5, -5.6); c.stroke();
   }
 }
-function arm(c, L, who, sx, s){
+function skirtDraw(c, W, sw){
+  const col = W.bc, d = sw * 1.4;
+  c.fillStyle = col; c.beginPath(); c.moveTo(-12, -34); c.lineTo(12, -34); c.lineTo(15.5 + d, -17); c.lineTo(-15.5 + d, -17); c.closePath(); c.fill();
+  c.strokeStyle = mixC(col, -.22); c.lineWidth = .9;
+  [-8, -3, 2, 7].forEach(x => { c.beginPath(); c.moveTo(x, -31); c.lineTo(x * 1.3 + d, -17.5); c.stroke(); });
+  c.fillStyle = mixC(col, -.18); c.beginPath(); c.moveTo(-15.5 + d, -18.6); c.lineTo(15.5 + d, -18.6); c.lineTo(15.5 + d, -17); c.lineTo(-15.5 + d, -17); c.closePath(); c.fill();
+}
+function torso(c, L, who, W){
+  const k = W.top;
+  if (k === 'usual'){
+    if (who === 'jill'){
+      c.fillStyle = L.top; rr(c, -12, -56, 24, 27, 7); c.fill();
+      c.fillStyle = L.topShade; c.fillRect(7, -54, 4, 23);
+      c.fillStyle = L.skin; c.beginPath(); c.arc(0, -56, 4, 0, Math.PI); c.fill();
+    } else {
+      c.fillStyle = L.top; rr(c, -13, -56, 26, 28, 8); c.fill();
+      c.fillStyle = L.topShade; rr(c, -6, -59, 12, 7, 3); c.fill();
+      c.strokeStyle = 'rgba(220,220,230,.35)'; c.lineWidth = .8; c.beginPath(); c.moveTo(0, -58); c.lineTo(0, -40); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 14; i++) c.fillRect(-11 + (i * 7) % 22, -52 + Math.floor(i / 3) * 5, 1.4, 1.4);
+    }
+    return;
+  }
+  const col = W.tc, sh = mixC(col, -.18);
+  if (k === 'tee'){
+    c.fillStyle = col; rr(c, -12, -56, 24, 27, 7); c.fill();
+    c.fillStyle = sh; c.fillRect(7, -54, 4, 23);
+    c.fillStyle = L.skin; c.beginPath(); c.arc(0, -56, 4, 0, Math.PI); c.fill();
+    c.strokeStyle = sh; c.lineWidth = 1; c.beginPath(); c.arc(0, -56, 4.6, 0, Math.PI); c.stroke();
+  } else if (k === 'hoodie'){
+    c.fillStyle = col; rr(c, -13, -57, 26, 29, 8); c.fill();
+    c.fillStyle = sh; ell(c, 0, -56.5, 12, 4.6); c.fill();
+    rr(c, -8, -42, 16, 7.5, 3); c.fill();
+    c.fillRect(-12.5, -31, 25, 2.6);
+    c.strokeStyle = isLight(col) ? '#6b6f7a' : '#f1eee6'; c.lineWidth = .9; c.beginPath(); c.moveTo(-2.6, -54); c.lineTo(-3.2, -47); c.moveTo(2.6, -54); c.lineTo(3.2, -47); c.stroke();
+  } else {
+    c.fillStyle = col; rr(c, -12, -56, 24, 27, 6); c.fill();
+    c.fillStyle = sh; c.fillRect(7.5, -53, 3.5, 22);
+    c.fillStyle = L.skin; c.beginPath(); c.moveTo(-2.8, -56.4); c.lineTo(2.8, -56.4); c.lineTo(0, -52); c.closePath(); c.fill();
+    c.fillStyle = mixC(col, .3); c.beginPath(); c.moveTo(-6.5, -57); c.lineTo(-.4, -52.2); c.lineTo(-1.6, -57.6); c.closePath(); c.fill(); c.beginPath(); c.moveTo(6.5, -57); c.lineTo(.4, -52.2); c.lineTo(1.6, -57.6); c.closePath(); c.fill();
+    c.strokeStyle = sh; c.lineWidth = .9; c.beginPath(); c.moveTo(0, -52); c.lineTo(0, -30); c.stroke();
+    c.fillStyle = mixC(col, -.35); [-48, -42, -36].forEach(y => { c.beginPath(); c.arc(1.6, y, .9, 0, 7); c.fill(); });
+  }
+}
+function outerDraw(c, L, W){
+  const k = W.outer, col = W.oc, sh = mixC(col, -.2), hi = mixC(col, .16);
+  const inner = W.top === 'usual' ? L.top : W.tc;
+  if (k === 'down'){
+    c.fillStyle = col; rr(c, -15, -58, 30, 31, 10); c.fill();
+    c.strokeStyle = sh; c.lineWidth = 1.1; [-51, -45, -39, -33].forEach(y => { c.beginPath(); c.moveTo(-14, y); c.quadraticCurveTo(0, y + 1.6, 14, y); c.stroke(); });
+    c.fillStyle = sh; rr(c, -8.5, -61, 17, 6.5, 3); c.fill();
+    c.strokeStyle = hi; c.lineWidth = .9; c.beginPath(); c.moveTo(0, -57); c.lineTo(0, -28); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.10)'; rr(c, -12, -56, 6, 22, 3); c.fill();
+    return;
+  }
+  const long = k === 'coat' ? -19 : k === 'trench' ? -15 : -27, flare = k === 'coat' ? 15.5 : k === 'trench' ? 17 : 13.4, vb = k === 'suit' ? -41 : -45;
+  c.fillStyle = col; rr(c, -13.4, -57.5, 26.8, 16, 6.5); c.fill();
+  c.beginPath(); c.moveTo(-13.4, -48); c.lineTo(13.4, -48); c.lineTo(flare, long); c.lineTo(-flare, long); c.closePath(); c.fill();
+  c.fillStyle = inner; c.beginPath(); c.moveTo(-5, -57.6); c.lineTo(5, -57.6); c.lineTo(0, vb); c.closePath(); c.fill();
+  if (k === 'suit' && W.top === 'shirt'){
+    const tie = col === '#6e2a33' ? '#2c4470' : '#6e2a33';
+    c.fillStyle = tie; c.beginPath(); c.moveTo(-1.3, -54.5); c.lineTo(1.3, -54.5); c.lineTo(1.9, -44.5); c.lineTo(0, vb + .2); c.lineTo(-1.9, -44.5); c.closePath(); c.fill();
+  }
+  c.fillStyle = sh;
+  c.beginPath(); c.moveTo(-5, -57.6); c.lineTo(-8.6, -57); c.lineTo(-6.4, -51); c.lineTo(-4.4, -52.6); c.lineTo(0, vb); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(5, -57.6); c.lineTo(8.6, -57); c.lineTo(6.4, -51); c.lineTo(4.4, -52.6); c.lineTo(0, vb); c.closePath(); c.fill();
+  c.strokeStyle = sh; c.lineWidth = 1; c.beginPath(); c.moveTo(0, vb); c.lineTo(.6, long); c.stroke();
+  c.fillStyle = mixC(col, -.42);
+  if (k === 'trench'){
+    c.fillStyle = sh; c.fillRect(-14.6, -40.5, 29.2, 3.2);
+    c.strokeStyle = mixC(col, -.5); c.lineWidth = .9; c.strokeRect(-2.6, -41, 5, 4.2);
+    c.fillStyle = mixC(col, -.45); [[-3.6, -48], [3.6, -48], [-3.6, -44], [3.6, -44]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, .95, 0, 7); c.fill(); });
+    c.strokeStyle = sh; c.lineWidth = .8; [-9, 9].forEach(x => { c.beginPath(); c.moveTo(x, -36); c.lineTo(x * 1.25, long + 1); c.stroke(); });
+  } else if (k === 'coat'){
+    [-39, -32].forEach(y => { c.beginPath(); c.arc(2.6, y, 1.05, 0, 7); c.fill(); });
+    c.strokeStyle = sh; c.lineWidth = .8; c.beginPath(); c.moveTo(-11, -33); c.lineTo(-6, -33); c.stroke();
+  } else {
+    [-37, -32.5].forEach(y => { c.beginPath(); c.arc(1.6, y, .95, 0, 7); c.fill(); });
+    c.strokeStyle = sh; c.lineWidth = .8; c.beginPath(); c.moveTo(-11, -33); c.lineTo(-6.5, -33); c.moveTo(-10.5, -50); c.lineTo(-7.5, -50); c.stroke();
+  }
+  c.fillStyle = sh; c.beginPath(); c.moveTo(-flare + .4, long + 1.6); c.lineTo(flare - .4, long + 1.6); c.lineTo(flare, long); c.lineTo(-flare, long); c.closePath(); c.fill();
+}
+function arm(c, L, who, sx, s, W){
   c.lineCap = 'round';
   const hx = sx + s * .6 + (sx > 0 ? 3 : -3), hy = -35;
-  if (who === 'jill'){
+  if (W.outer === 'none' && W.top === 'usual'){
+    if (who === 'jill'){
+      c.strokeStyle = L.skin; c.lineWidth = 5; c.beginPath(); c.moveTo(sx, -47); c.lineTo(hx, hy); c.stroke();
+      c.strokeStyle = L.top; c.lineWidth = 7.5; c.beginPath(); c.moveTo(sx, -52); c.lineTo(sx + (hx - sx) * .3, -47); c.stroke();
+    } else {
+      c.strokeStyle = L.top; c.lineWidth = 6.5; c.beginPath(); c.moveTo(sx, -51); c.lineTo(hx, hy + 1); c.stroke();
+    }
+  } else if (W.outer === 'none' && W.top === 'tee'){
     c.strokeStyle = L.skin; c.lineWidth = 5; c.beginPath(); c.moveTo(sx, -47); c.lineTo(hx, hy); c.stroke();
-    c.strokeStyle = L.top; c.lineWidth = 7.5; c.beginPath(); c.moveTo(sx, -52); c.lineTo(sx + (hx - sx) * .3, -47); c.stroke();
+    c.strokeStyle = W.tc; c.lineWidth = 7.5; c.beginPath(); c.moveTo(sx, -52); c.lineTo(sx + (hx - sx) * .3, -47); c.stroke();
   } else {
-    c.strokeStyle = L.top; c.lineWidth = 6.5; c.beginPath(); c.moveTo(sx, -51); c.lineTo(hx, hy + 1); c.stroke();
+    const o = W.outer, col = o !== 'none' ? W.oc : W.tc;
+    const lw = o === 'down' ? 9.6 : o !== 'none' ? 7.4 : W.top === 'hoodie' ? 7.2 : 6.6;
+    const x0 = o === 'down' ? sx * 1.2 : sx;
+    c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, -52); c.lineTo(hx, hy + 1); c.stroke();
+    const cx = x0 + (hx - x0) * .86, cy = -52 + (hy + 1 + 52) * .86;
+    if (o === 'down'){ c.strokeStyle = mixC(col, -.2); c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + (hx - x0) * .45 - 4.4, -52 + (hy + 53) * .45); c.lineTo(x0 + (hx - x0) * .45 + 4.4, -52 + (hy + 53) * .45 + 1); c.stroke(); }
+    else if (o !== 'none' || W.top === 'hoodie'){ c.strokeStyle = o === 'suit' || o === 'coat' ? (W.top === 'shirt' ? W.tc : mixC(col, -.22)) : mixC(col, -.22); c.lineWidth = lw - .6; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + (hx - x0) * .08, cy + (hy + 53) * .08); c.stroke(); }
   }
   c.fillStyle = L.skin; c.beginPath(); c.arc(hx, hy + 1, 3.1, 0, 7); c.fill();
 }
@@ -1251,8 +1433,11 @@ function frame(ts){
   if (FRIDAY_ON) drawFridayBulbs(c, t);
   const me = ME || 'jill';
   const o = other(me);
-  if (signOf(o) !== 'recharging'){ const homeX = placeById(o + 'Home').x + (o === 'jill' ? 36 : -36); drawChar(c, o, homeX, feetY(homeX), o === 'jill' ? 1 : -1, 0, false, t + 1.3, nameOf(o)); }
-  drawChar(c, me, player.x, feetY(player.x), player.face, player.phase, player.moving, t, ME ? 'You' : nameOf(me));
+  const oVisible = signOf(o) !== 'recharging', homeX = placeById(o + 'Home').x + (o === 'jill' ? 36 : -36);
+  const dist = Math.abs(player.x - homeX), dir = player.x >= homeX ? 1 : -1, push = oVisible ? clamp((130 - dist) / 130, 0, 1) * 80 : 0;
+  if (oVisible){ drawChar(c, o, homeX, feetY(homeX), o === 'jill' ? 1 : -1, 0, false, t + 1.3, nameOf(o), -dir * push * .55); statusBubble(c, homeX, feetY(homeX), o, -dir * push); }
+  drawChar(c, me, player.x, feetY(player.x), player.face, player.phase, player.moving, t, ME ? 'You' : nameOf(me), dir * push * .55);
+  if (ME) statusBubble(c, player.x, feetY(player.x), me, dir * push);
   c.restore();
   const vg = c.createRadialGradient(VW / 2, VH * .55, Math.min(VW, VH) * .35, VW / 2, VH * .55, Math.max(VW, VH) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.35)'); c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
   positionPrompt();
@@ -1298,7 +1483,7 @@ $('#prompt').addEventListener('click', () => { if (promptPlace) openPlace(prompt
 
 /* ================= UI ================= */
 const UI = {place:null, books:{tab:'pick', card:null, shuffle:0, showAll:false, choice:null, guess:null, order:null, editing:false, wtype:'open', wtier:1},
-  desk:{slots:[], kind:'call', showAvail:false, pinCat:'Food'}, bench:{step:0, e:null, route:null, breathing:false}, home:{edit:null, formKind:null, editId:null, confirmDel:null, showOlder:{}, photo:{}, photoBusy:false, photoRemoved:false}, tags:{post:'none', compose:'whenever', song:'none', moment:'none', win:'none', bench:'whenever'}, comp:{replyTo:null}};
+  desk:{slots:[], kind:'call', showAvail:false, pinCat:'Food'}, bench:{step:0, e:null, route:null, breathing:false}, home:{edit:null, formKind:null, editId:null, confirmDel:null, showOlder:{}, photo:{}, photoBusy:false, photoRemoved:false}, tags:{post:'none', compose:'whenever', song:'none', moment:'none', win:'none', bench:'whenever'}, comp:{replyTo:null}, ward:{d:null}};
 const ICON = {
   bench:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M4 7.5h16M5 11v7M19 11v7M3 14.5h18"/></svg>',
   house:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V9l7-6 7 6v12M10 21v-5h4v5M8 11h2M14 11h2"/></svg>',
@@ -1312,13 +1497,16 @@ const BAR = [['bench','bench','Bench'],['jillHome','house',"Jill's"],['books','b
 function updateBar(){
   const bar = $('#bar'); if (!ME){ bar.innerHTML = ''; return; }
   const badge = {};
-  const tier = openTier();
-  badge.books = cardList().filter(c => c.tier <= tier && ans(c.id, OTHER) && !ans(c.id, ME)).length;
-  badge.friday = fridayBadge();
-  badge.desk = Object.values(S.plans).filter(p => p.by === OTHER && p.status === 'open').length;
-  const seen = lastSeen();
-  badge[ME + 'Home'] = Object.values(S.letters).filter(l => l.to === ME && l.at > seen).length + Object.values(S.wreplies).filter(r => r.owner === ME && r.by === OTHER && r.at > seen).length;
-  badge[OTHER + 'Home'] = Object.values(S.wreplies).filter(r => r.owner === OTHER && r.by === OTHER && r.at > seen).length;
+  if (UI.place) VIS[UI.place] = now();
+  if (!quietMode()){
+    const tier = openTier(), bs = badgeSince;
+    badge.books = cardList().filter(c => { const a = ans(c.id, OTHER); return c.tier <= tier && a && a.at > bs('books') && !ans(c.id, ME); }).length;
+    badge.friday = fridayBadge();
+    badge.desk = Object.values(S.plans).filter(p => p.by === OTHER && p.status === 'open' && p.at > bs('desk')).length;
+    const mh = bs(ME + 'Home'), oh = bs(OTHER + 'Home');
+    badge[ME + 'Home'] = Object.values(S.letters).filter(l => l.to === ME && l.at > mh).length + Object.values(S.wreplies).filter(r => r.owner === ME && r.by === OTHER && r.at > mh).length;
+    badge[OTHER + 'Home'] = Object.values(S.wreplies).filter(r => r.owner === OTHER && r.by === OTHER && r.at > oh).length;
+  }
   bar.innerHTML = BAR.map(([id, ic, label]) => { const mine = id === ME + 'Home'; const lab = mine ? 'My window' : label; return `<button type="button" data-go="${id}" ${UI.place === id ? 'aria-current="true"' : ''}>${ICON[ic]}<span>${esc(lab)}</span>${badge[id] ? `<span class="badge" aria-label="${badge[id]} new">${badge[id]}</span>` : ''}</button>`; }).join('');
 }
 $('#bar').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) goTo(b.dataset.go); });
@@ -1328,6 +1516,7 @@ function updateHUD(){
   const n = lanternCount();
   $('#lanternPill').innerHTML = `${ICON.lantern}<span>${n}<span class="lw"> lanterns</span></span>`;
   $('#lanternPill').setAttribute('aria-label', `${n} lanterns lit. Go to the bridge.`);
+  const tp = $('#todayPill'); if (ME){ const td = todayOf(ME), pr = td && todayPreset(td.key); tp.hidden = false; tp.innerHTML = pr ? `<span aria-hidden="true">${pr[1]}</span><span class="lw"> ${esc(pr[2])}</span>` : `<span aria-hidden="true">☀︎</span><span class="lw"> Set today</span>`; tp.setAttribute('aria-label', pr ? `Today: ${pr[2]}. Change it.` : 'Share what kind of day you are having'); } else tp.hidden = true;
   $('#mePill').innerHTML = ME ? `<span class="dot" style="background:${P[ME].color}"></span>${esc(P[ME].name)}` : 'How it works';
   const bn = $('#banner');
   if (Store.mode === 'demo' && ME){ bn.hidden = false; bn.innerHTML = `<span><b>Demo.</b> Changes stay in this browser only.</span><button class="link" type="button" id="demoSwitch">Play as ${esc(nameOf(OTHER))}</button>`; }
@@ -1335,6 +1524,7 @@ function updateHUD(){
 }
 $('#banner').addEventListener('click', e => { if (e.target.id === 'demoSwitch') switchDemo(); });
 $('#lanternPill').addEventListener('click', () => { if (ME) goTo('bridge'); });
+$('#todayPill').addEventListener('click', () => { if (!ME) return; openPlace(ME + 'Home'); setTimeout(() => { const b = $('#sheetBody'); if (b) b.scrollTop = 0; const f = document.querySelector('[data-act="today-pick"]'); if (f) f.focus({preventScroll:true}); }, 60); });
 $('#mePill').addEventListener('click', () => { if (ME) openPlace('about'); });
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
 
@@ -1351,7 +1541,8 @@ const HEAD = {
   cafe:   () => ({k:'Our journal', t:'Nightjar Café', s:'Everything that happened here, newest first.'}),
   friday: () => ({k:'Every weekend', t:'Friday Fighting', s:'The work week is done. Close it, then cheer each other on.'}),
   jillHome: () => homeHead('jill'), martaHome: () => homeHead('marta'),
-  about:  () => ({k:'Dobranocka', t:'How this street works', s:'A little goodnight street for two people, 7 hours apart.'})
+  about:  () => ({k:'Dobranocka', t:'How this street works', s:'A little goodnight street for two people, 7 hours apart.'}),
+  wardrobe: () => ({k:'Wardrobe', t:'Get dressed', s:`Pick what your character wears. ${nameOf(OTHER)} sees it on the street.`})
 };
 function homeHead(p){ return p === ME ? {k:'Your house', t:'Your window', s:'Your door sign, the things you share, and your letters.'} : {k:`${nameOf(p)}'s house`, t:`${nameOf(p)}'s window`, s:'Look around. Leave a stamp or a letter.'}; }
 
@@ -1359,7 +1550,9 @@ function openPlace(id){
   if (!ME) return;
   if (id === 'books'){ UI.books.card = null; UI.books.editing = false; const tier = openTier(); UI.books.tab = cardList().some(c => c.tier <= tier && ans(c.id, OTHER) && !ans(c.id, ME)) ? 'turn' : (UI.books.tab === 'write' ? 'write' : 'pick'); }
   if (id === 'friday' && UI.place !== 'friday') friOpen();
+  if (id === 'wardrobe' && UI.place !== 'wardrobe') UI.ward.d = wardNorm(S.outfits[ME]);
   if (id === 'bench' && UI.place !== 'bench'){ UI.bench.step = 0; UI.bench.breathing = false; }
+  if (id === ME + 'Home' && UI.place !== id){ const td = todayOf(ME); UI.today.pick = td ? td.key : null; DR['today-note'] = td ? (td.note || '') : ''; }
   if ((id === 'jillHome' || id === 'martaHome') && UI.place !== id){ UI.home.edit = null; UI.home.formKind = null; UI.home.editId = null; UI.home.confirmDel = null; UI.home.photo = {}; UI.home.photoRemoved = false; }
   UI.place = id;
   const h = HEAD[id]();
@@ -1372,7 +1565,7 @@ function openPlace(id){
 function closeSheet(){ if (UI.fri) UI.fri.celebrate = null; UI.place = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); updateBar(); }
 $('#sheetClose').addEventListener('click', closeSheet);
 
-const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
+const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, wardrobe:renderWardrobe, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
 function renderSheet(fresh){
   const body = $('#sheetBody'); if (!UI.place) return;
   const h = HEAD[UI.place](); $('#sheetTitle').textContent = h.t; $('#sheetKicker').textContent = h.k; $('#sheetSub').textContent = h.s;
@@ -1382,6 +1575,7 @@ function renderSheet(fresh){
   for (const el of $$('[id]', body)){ if (DR[el.id] !== undefined && 'value' in el && el.type !== 'file' && el.type !== 'checkbox') el.value = DR[el.id]; }
   $$('textarea[data-check]', body).forEach(updateChecker);
   bindFileInputs(body);
+  $$('[data-wardprev]', body).forEach(el => el.replaceWith(wardPreview()));
   body.scrollTop = scroll;
   if (focusId){ const el = document.getElementById(focusId); if (el) el.focus({preventScroll:true}); }
   pendingRender = false;
@@ -1412,7 +1606,7 @@ ACT.tag = b => { UI.tags[b.dataset.g] = b.dataset.v; renderSheet(); };
 function seededPick(arr, n, seed){ const r = srand(strHash(seed)); const a = arr.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
 function cardPreview(c){
   const theirs = ans(c.id, OTHER), mine = ans(c.id, ME);
-  const st = theirs && !mine ? `<span class="st">${esc(nameOf(OTHER))} answered. Your turn.</span>` : mine && !theirs ? `<span class="st">Waiting for ${esc(nameOf(OTHER))}</span>` : '';
+  const st = theirs && !mine ? `<span class="st">${esc(nameOf(OTHER))} answered · open it any time</span>` : mine && !theirs ? `<span class="st">Sealed · opens when you both answered</span>` : '';
   return `<button type="button" class="paper" style="--tier:${TIERS[c.tier].color}" data-act="opencard" data-id="${esc(c.id)}"><span class="meta"><span>${TYPE_LABEL[c.type]}</span><span>${c.custom ? 'From ' + esc(nameOf(c.by)) : TIERS[c.tier].name}</span></span><span class="q">${esc(cq(c, ME))}</span>${st}</button>`;
 }
 function renderBooks(){
@@ -1424,16 +1618,16 @@ function renderBooks(){
   const sealed = all.filter(c => ans(c.id, ME) && !ans(c.id, OTHER));
   const shelf = all.filter(opened).sort((a, b) => openedAt(b) - openedAt(a));
   const fresh = avail.filter(c => !ans(c.id, ME) && !ans(c.id, OTHER));
-  const tabs = [['pick','Pick a card',0],['turn','Your turn',turn.length],['sealed','Waiting',sealed.length],['shelf','Our shelf',shelf.length],['write','Write a card',0]];
+  const tabs = [['pick','Pick a card',0],['turn',on + ' answered',turn.length],['sealed','Sealed',sealed.length],['shelf','Our shelf',shelf.length],['write','Write a card',0]];
   let h = `<div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" role="tab" class="tab${B.tab === k ? ' on' : ''}" aria-selected="${B.tab === k}" data-act="btab" data-v="${k}">${l}${n ? ` <span class="count">${n}</span>` : ''}</button>`).join('')}</div>`;
   if (B.tab === 'pick'){
     const list = B.showAll ? fresh : seededPick(fresh, 3, dayKey() + ':' + B.shuffle + ':' + ME);
     h += list.length ? `<div class="cardlist">${list.map(cardPreview).join('')}</div><div class="row between"><button class="btn ghost small" type="button" data-act="shuffle">New cards</button>${fresh.length > 3 ? `<button class="link" type="button" data-act="showall">${B.showAll ? 'Show three' : 'Show all ' + fresh.length}</button>` : ''}</div>` : `<p class="muted">You opened every card at this level. Write your own card, or go deeper below.</p>`;
     h += depthHTML(tier);
   } else if (B.tab === 'turn'){
-    h += turn.length ? `<p class="muted small">${on} answered these. Answer one, and you both see the answers.</p><div class="cardlist">${turn.map(cardPreview).join('')}</div>` : `<p class="muted">Nothing here now. When ${on} answers a card first, it shows here.</p>`;
+    h += turn.length ? `<p class="muted small">${on} answered these. If you answer one too, you both see the answers. Skip any card you don't like.</p><div class="cardlist">${turn.map(cardPreview).join('')}</div>` : `<p class="muted">Nothing here now. When ${on} answers a card first, it shows here.</p>`;
   } else if (B.tab === 'sealed'){
-    h += sealed.length ? `<p class="muted small">You answered these. You both see the answers when ${on} answers too.</p><div class="cardlist">${sealed.map(cardPreview).join('')}</div>` : `<p class="muted">No cards waiting right now.</p>`;
+    h += sealed.length ? `<p class="muted small">You answered these. They open if ${on} answers too. Some cards may stay sealed, and that is OK.</p><div class="cardlist">${sealed.map(cardPreview).join('')}</div>` : `<p class="muted">No sealed cards right now.</p>`;
   } else if (B.tab === 'shelf'){
     h += shelf.length ? `<div class="stack">${shelf.map(c => { const a = ans(c.id, 'jill'), m = ans(c.id, 'marta'); return `<button type="button" class="shelf-item" data-act="opencard" data-id="${esc(c.id)}"><span class="q">${esc(c.q)}</span><span class="peek">${esc(peek(c, a))} · ${esc(peek(c, m))}</span><span class="small muted">Opened ${rel(openedAt(c))}</span></button>`; }).join('')}</div>` : `<p class="muted">Cards you both answered are kept here, like books on a shelf.</p>`;
   } else {
@@ -1561,7 +1755,7 @@ function renderDesk(){
     ${wins.length ? `<div class="windows">${wins.slice(0, 8).map(w => `<button type="button" class="win" data-act="addwin" data-s="${w.s}"><span>${esc(fmtWD(w.s, my))} ${fmtT(w.s, my)}–${fmtT(w.e, my)} <small>you</small></span><span>${esc(fmtWD(w.s, ot))} ${fmtT(w.s, ot)}–${fmtT(w.e, ot)} <small>${on}</small></span></button>`).join('')}</div>` : `<p class="muted">No shared free time this week. Try adding more free hours below.</p>`}
     <button class="link" type="button" data-act="avail-toggle">${D.showAvail ? 'Hide my free hours' : 'Change my free hours'}</button>${D.showAvail ? availEditor() : ''}</div>`;
   const waiting = Object.values(S.plans).filter(p => p.by === OTHER && p.status === 'open').sort((a, b) => a.at - b.at);
-  if (waiting.length) h += `<div class="sec"><h3>Waiting for you</h3>${waiting.map(p => `<div class="item"><h4>${esc(KINDS[p.kind] || 'Plan')}${p.title ? ': ' + esc(p.title) : ''}</h4>${p.note ? `<p class="hand">${nl(p.note)}</p>` : ''}${(p.slots || []).map((s, i) => `<div class="row between"><span class="slot-line">${slotLine(s.s)} · ${s.d} min</span><button class="btn small" type="button" data-act="plan-pick" data-id="${esc(p._id)}" data-i="${i}">This time is good</button></div>`).join('')}
+  if (waiting.length) h += `<div class="sec"><h3>Ideas from ${on}</h3><p class="small muted">No rush. Pick a time when you know.</p>${waiting.map(p => `<div class="item"><h4>${esc(KINDS[p.kind] || 'Plan')}${p.title ? ': ' + esc(p.title) : ''}</h4>${p.note ? `<p class="hand">${nl(p.note)}</p>` : ''}${(p.slots || []).map((s, i) => `<div class="row between"><span class="slot-line">${slotLine(s.s)} · ${s.d} min</span><button class="btn small" type="button" data-act="plan-pick" data-id="${esc(p._id)}" data-i="${i}">This time is good</button></div>`).join('')}
       ${field('redo-' + p._id, 'A better time? (optional)', `<input id="redo-${esc(p._id)}" type="text" maxlength="160">`)}<div class="row"><button class="btn ghost small" type="button" data-act="plan-redo" data-id="${esc(p._id)}">None of these times work</button><span class="small muted">No reason needed.</span></div></div>`).join('')}</div>`;
   const up = Object.values(S.plans).filter(p => p.status === 'set' && p.slots && p.slots[p.pick] && p.slots[p.pick].s + (p.slots[p.pick].d || 60) * 60000 > t).sort((a, b) => a.slots[a.pick].s - b.slots[b.pick].s);
   h += `<div class="sec"><h3>Coming up</h3>${up.length ? up.map(p => { const s = p.slots[p.pick]; return `<div class="item"><div class="row between"><h4>${esc(KINDS[p.kind] || 'Plan')}${p.title ? ': ' + esc(p.title) : ''}</h4><span class="tag thoughts">${esc(until(s.s))}</span></div><p class="slot-line">${slotLine(s.s)} · ${s.d} min</p><div class="row"><button class="link" type="button" data-act="plan-cant" data-id="${esc(p._id)}">I can't make it</button></div></div>`; }).join('') : `<p class="muted">No plans yet. You can suggest one below.</p>`}</div>`;
@@ -1739,6 +1933,38 @@ ACT['truth-suggest'] = b => saveTruths(truthList().concat(b.dataset.v));
 ACT['truth-del'] = b => { const l = truthList().slice(); l.splice(+b.dataset.i, 1); saveTruths(l); };
 function toggleNoExplain(on){ const s = 'No need to explain anything.'; let v = val('b-draft'); v = v.replace(/\s*No need to explain anything\./, ''); if (on) v = (v.trim() + ' ' + s).trim(); DR['b-draft'] = v; if (UI.bench.e) UI.bench.e.draft = v; const el = $('#b-draft'); if (el){ el.value = v; updateChecker(el); } }
 
+/* ---------- today status ---------- */
+const TODAY = [['work','💼','Long work day'],['cook','🍳','Cooking tonight'],['project','💻','Working on my project'],['move','🏃','Workout or run'],['study','📚','Class or studying'],['friends','👥','Seeing friends'],['tired','😴','Tired but OK'],['quiet','🔋','Need quiet time'],['free','🎮','Free tonight'],['sick','🤒','Not feeling well']];
+UI.today = {pick:null};
+const todayPreset = k => TODAY.find(x => x[0] === k);
+function localDate(p, ms){ const x = tzParts(ms || now(), P[p].tz); return `${x.y}-${pad(x.m)}-${pad(x.d)}`; }
+function todayOf(p){ const d = S.today && S.today[p]; return d && d.date === localDate(p) && todayPreset(d.key) ? d : null; }
+function statusBubble(c, x, y, who, dx){
+  dx = dx || 0;
+  const st = todayOf(who); if (!st) return; const pr = todayPreset(st.key), label = pr[1] + ' ' + pr[2];
+  c.save(); c.font = '700 12.5px "Atkinson Hyperlegible", sans-serif';
+  const w = c.measureText(label).width + 20, bx = x + dx - w / 2, by = y - 170, tx = clamp(x, bx + 14, bx + w - 14);
+  c.fillStyle = 'rgba(255,248,232,.97)'; rr(c, bx, by, w, 25, 12.5); c.fill();
+  c.beginPath(); c.moveTo(tx - 6, by + 25); c.lineTo(tx, by + 32); c.lineTo(tx + 6, by + 25); c.closePath(); c.fill();
+  c.fillStyle = '#1f2235'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, x + dx, by + 13); c.restore();
+}
+function todayMineHTML(){
+  const td = todayOf(ME), pr = td && todayPreset(td.key), on = esc(nameOf(OTHER));
+  return `<div class="sec"><h3>Today</h3><p class="small muted">Optional. Tap one and it is shared. Nobody needs to reply to it, and ${on} gets no alert. No status just means a normal day. It clears itself at midnight.</p>
+    <div class="chips">${TODAY.map(([k, e, l]) => chip('today-pick', k, e + ' ' + l, (td ? td.key : null) === k)).join('')}</div>
+    ${field('today-note', 'A few words (optional)', `<input id="today-note" type="text" maxlength="80" placeholder="Free after 20:00, call?">`)}
+    <div class="row">${td ? `<button class="btn ghost small" type="button" data-act="today-save">Save the words</button><button class="link" type="button" data-act="today-clear">Clear</button>` : `<span class="small muted">Write the words first if you want, then tap one above.</span>`}</div>
+    ${pr ? `<p class="small muted">Showing now: ${pr[1]} ${esc(pr[2])}${td.note ? ' · “' + esc(td.note) + '”' : ''} · ${rel(td.at)}</p>` : ''}</div>`;
+}
+function todayTheirsHTML(owner){
+  const ot = todayOf(owner); if (!ot) return ''; const pr = todayPreset(ot.key);
+  return `<div class="sec"><div class="today-big"><span class="te" aria-hidden="true">${pr[1]}</span><div class="stack" style="gap:2px"><p class="kicker">${esc(nameOf(owner))} today</p><p class="tl">${esc(pr[2])}</p>${ot.note ? `<p class="hand">${esc(ot.note)}</p>` : ''}<p class="small muted">${rel(ot.at)} · Just so you know. No reply needed.</p></div></div></div>`;
+}
+function saveToday(k, msg){ const note = val('today-note').trim(); DR['today-note'] = note; UI.today.pick = k; return put('today', ME, {p:ME, key:k, note, date:localDate(ME), at:now()}).then(ok => { if (ok){ toast(msg); renderSheet(); } return ok; }); }
+ACT['today-pick'] = b => { const k = b.dataset.v, td = todayOf(ME); if (td && td.key === k && (td.note || '') === val('today-note').trim()) return toast('That is already showing.'); saveToday(k, 'Shared. It shows above your character. Nobody needs to reply.'); };
+ACT['today-save'] = () => { const td = todayOf(ME); if (!td) return toast('Tap one above first.'); saveToday(td.key, 'Saved.'); };
+ACT['today-clear'] = () => { removeDoc('today', ME).then(ok => { if (ok){ UI.today.pick = null; DR['today-note'] = ''; toast('Cleared.'); renderSheet(); } }); };
+
 /* ---------- homes ---------- */
 function stampsFor(owner, k, at){ return Object.values(S.stamps).filter(s => s.owner === owner && s.slot === k && s.forAt === at); }
 const itemKey = it => it ? (it.key || it.at) : null;
@@ -1841,6 +2067,8 @@ function renderHome(owner){
   const w = S.windows[owner] || {}, slots = w.slots || {}, mine = owner === ME, on = esc(nameOf(OTHER)), sign = signOf(owner);
   let h = '';
   if (mine){
+    h += todayMineHTML();
+    h += `<div class="sec"><div class="row between"><span>👕 Clothes for your character</span><button class="btn ghost small" type="button" data-act="go" data-v="wardrobe">Open the wardrobe</button></div></div>`;
     h += `<div class="sec"><h3>Your door sign</h3><div class="signs">${Object.entries(SIGNS).map(([k, s]) => `<button type="button" class="sign${sign === k ? ' on' : ''}" data-act="sign" data-v="${k}" aria-pressed="${sign === k}"><span><b>${esc(s.label)}</b><span class="small muted">${esc(s.meaning)}</span></span></button>`).join('')}</div><p class="small muted">You both know what each sign means, so nobody has to guess.</p></div>`;
     const fk = UI.home.formKind && !UI.home.editId ? UI.home.formKind : null;
     h += `<div class="sec"><h3>Share something</h3><p class="small muted">Add as many as you like, any day. Older posts stay below. ${on} looks when they walk by.</p><div class="chips">${SLOTS.map(x => chip('post-new', x.k, '+ ' + x.label, fk === x.k)).join('')}</div>${fk ? `<div class="item">${postForm(fk, null)}</div>` : ''}</div>`;
@@ -1849,6 +2077,7 @@ function renderHome(owner){
     h += `<div class="sec"><h3>Your mailbox</h3>${inbox.length ? inbox.slice(0, 20).map(l => `<div class="letter"><div class="row between"><span class="from">From ${esc(nameOf(l.from))} · ${rel(l.at)}</span>${tagPill(l.tag)}</div><p class="hand">${nl(l.text)}</p><div><button class="link" type="button" data-act="reply" data-id="${esc(l._id)}" style="color:#8a4f1f">Reply</button></div></div>`).join('') : `<p class="muted small">No letters yet. Letters from ${on} come here.</p>`}</div>`;
     h += composer();
   } else {
+    h += todayTheirsHTML(owner);
     const s = SIGNS[sign];
     h += `<div class="sec"><div class="signbig"><p class="kicker">On the door</p><p class="n">${esc(s.label)}</p><p class="small">${esc(s.meaning)}</p></div></div>`;
     const any = SLOTS.some(x => slots[x.k]);
@@ -1995,7 +2224,7 @@ function friState(){
 function cheerSeenIds(){ const d = S.priv.cheerSeen; return (d && Array.isArray(d.ids)) ? d.ids : []; }
 function fridayBadge(){
   if (!ME) return 0; const f = friState(), seen = cheerSeenIds();
-  return (f.theirs && !f.myCheer ? 1 : 0) + f.forMe.filter(c => !seen.includes(c._id + ':' + c.at)).length + (fridayOpen(ME) && !f.mine ? 1 : 0);
+  return f.forMe.filter(c => !seen.includes(c._id + ':' + c.at)).length;
 }
 function friOpen(){
   const F = UI.fri, f = friState(), seen = cheerSeenIds();
@@ -2058,9 +2287,9 @@ function renderFriday(){
     const conf = reduceMotion ? '' : Array.from({length:14}, (_, i) => `<span class="conf" style="left:${4 + i * 7}%;animation-delay:${(i % 5) * .12}s">${['🎉','✨','⭐','🎊'][i % 4]}</span>`).join('');
     h += `<div class="cheer-pop" role="status">${conf}<span class="pop-e" aria-hidden="true">${st[1]}</span><p class="pop-t">${on} cheered you on!</p><p>${esc(st[2])}${c.msg ? ' · “' + esc(c.msg) + '”' : ''}</p></div>`;
   }
-  h += `<div class="sec"><p>${fridayOpen(ME) ? 'Your work week is done. Well done!' : 'Friday Fighting really starts on Friday afternoon, but you can write any time.'} Close your week in a few taps, then cheer ${on} on. Every part is optional.</p></div>`;
+  h += `<div class="sec"><p>${fridayOpen(ME) ? 'Your work week is done. Well done!' : 'Friday Fighting really starts on Friday afternoon, but you can write any time.'} If you like, close your week in a few taps or cheer ${on} on. Every part is optional. Skipping a week is fine.</p></div>`;
   h += `<div class="sec"><h3>How was your week?</h3>${f.mine && !F.edit ? wrapCard(f.mine) + `<div class="row"><button class="btn ghost small" type="button" data-act="fw-edit">Change</button></div>` : wrapForm()}</div>`;
-  h += `<div class="sec"><h3>Cheer ${on} on</h3>${f.theirs ? wrapCard(f.theirs) : `<p class="muted small">${on} has not closed the week yet. You can still send a cheer.</p>`}${f.myCheer && !F.cheerEdit ? `<p class="lbl">Your cheer</p>${cheerCard(f.myCheer)}<div class="row"><button class="btn ghost small" type="button" data-act="fc-edit">Change my cheer</button></div>` : cheerForm()}</div>`;
+  h += `<div class="sec"><h3>Cheer ${on} on</h3>${f.theirs ? wrapCard(f.theirs) : `<p class="muted small">No week note from ${on} this time, and that is fine. You can still send a cheer if you like.</p>`}${f.myCheer && !F.cheerEdit ? `<p class="lbl">Your cheer</p>${cheerCard(f.myCheer)}<div class="row"><button class="btn ghost small" type="button" data-act="fc-edit">Change my cheer</button></div>` : cheerForm()}</div>`;
   h += `<div class="sec"><h3>Cheers for you</h3>${f.forMe.length ? f.forMe.map(cheerCard).join('') : `<p class="muted small">No cheers yet this week. They will show here.</p>`}</div>`;
   return h + friHistory([f.myFri, f.otFri]);
 }
@@ -2095,6 +2324,7 @@ function journal(){
   ['jill', 'marta'].forEach(o => postsOf(o).forEach(x => ev.push({t:x.at, text:`${nm(o)} put ${x.kind === 'song' ? '“' + x.title + '”' : x.kind === 'win' ? 'a small win' : 'a moment from the day'} in the window`})));
   Object.values(S.cards).forEach(c => ev.push({t:c.at, text:`${nm(c.by)} wrote a new card: “${c.q}”`}));
   Object.values(S.fridays).forEach(w => { const wt = WEATHER.find(x => x[0] === w.weather); ev.push({t:w.at, text:`${nm(w.p)} closed the week: ${wt ? wt[1] + ' ' + wt[2] : ''}`}); });
+  Object.values(S.outfits).forEach(f => { if (f.p) ev.push({t:f.at, text:`${nm(f.p)} changed clothes 👕`}); });
   Object.values(S.cheers).forEach(c => { const st = stickerOf(c.sticker); ev.push({t:c.at, text:`${nm(c.from)} cheered ${c.to === ME ? 'you' : nameOf(c.to)} on: ${st[1]} ${st[2]}`, hi:true}); });
   return ev.filter(e => e.t).sort((a, b) => b.t - a.t).slice(0, 80);
 }
@@ -2119,8 +2349,10 @@ function renderAbout(){
     <li>Your window is like a small diary. Add songs, moments and wins any day. Letters go to the mailbox.</li>
     <li>The Travel Desk shows both clocks and when you are both free.</li>
     <li>The bench is private. Write down a worry there before you send anything.</li>
+    <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
-    <li>No read receipts. No “last seen”. No streaks. No timers.</li></ul></div>
+    <li>Wardrobe: dress your character from your window. The other sees it on the street.</li>
+    <li>No read receipts. No “last seen”. No streaks. No timers. Nothing here needs a reply.</li></ul></div>
     <div class="sec"><h3>You are ${esc(nameOf(ME))}</h3>`;
   if (Store.mode === 'demo') h += `<p class="small muted">This is a demo. It is saved only in this browser.</p><div class="row"><button class="btn ghost small" type="button" data-act="demo-switch">Play as ${on}</button><button class="link" type="button" data-act="demo-reset">Reset the demo</button></div>`;
   else if (Store.mode === 'sup') h += `<p class="small muted">${on} can see everything except the bench. The bench stays on this device.</p>
@@ -2128,8 +2360,53 @@ function renderAbout(){
     <div class="row"><button class="btn ghost small" type="button" data-act="copy-link">Copy the link</button><button class="link" type="button" data-act="switch-me">Change who I am on this device</button></div>
     <p class="small muted">Anyone with this link can open your street. Only send it to ${on}.</p>`;
   else h += `<p class="small muted">Signed in. Everything except the bench is shared with ${on}.</p>${Store.isOwner ? `<p class="small muted">To invite ${on}, share this page with them from its page on Claude and give them permission to edit, not only view. They'll need to sign in, then pick their name.</p><div class="row"><button class="link" type="button" data-act="reset-who">Reset who's who</button></div>` : ''}`;
+  h += `</div><div class="sec"><h3>Little reminders</h3><p class="small muted">Numbers on the buttons and the “While you were away” card only show new things. Turn them off if you prefer to look around on your own. This is only for you. ${on} can't see it.</p>
+    <div class="row"><button class="btn ghost small" type="button" data-act="quiet-toggle" aria-pressed="${quietMode()}">${quietMode() ? 'Reminders are off · turn on' : 'Reminders are on · turn off'}</button></div>`;
   return h + `<div class="row"><button class="link" type="button" data-act="show-intro">Show the start screen</button></div></div>`;
 }
+ACT['quiet-toggle'] = () => { if (!Store.privCol) return toast('Pick who you are first.'); const q = !quietMode(); put('priv', 'settings', {quiet:q}).then(ok => { if (ok){ toast(q ? 'Reminders off. No numbers, no postcard.' : 'Reminders on.'); updateBar(); renderSheet(); } }); };
+/* ---------- wardrobe sheet ---------- */
+function wardPreview(){
+  const c = document.createElement('canvas'); c.width = 320; c.height = 380; c.className = 'ward-mirror'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Your character in these clothes');
+  const g = c.getContext('2d'); g.scale(2, 2);
+  WARD_PREVIEW = {who:ME, o:UI.ward.d};
+  try { g.translate(80, 176); g.scale(1.4, 1.4); drawChar(g, ME, 0, 0, ME === 'jill' ? 1 : -1, 0, false, 2, null); } finally { WARD_PREVIEW = null; }
+  return c;
+}
+const wardSame = (a, b) => JSON.stringify(wardNorm(a)) === JSON.stringify(wardNorm(b));
+function renderWardrobe(){
+  const d = UI.ward.d || (UI.ward.d = wardNorm(S.outfits[ME])), on = esc(nameOf(OTHER));
+  const saved = wardNorm(S.outfits[ME]), changed = !wardSame(d, saved);
+  let h = `<div class="ward-top"><div data-wardprev></div><div class="stack" style="gap:8px">
+    <button class="btn small" type="button" data-act="ward-save" ${changed ? '' : 'disabled'}>${changed ? 'Wear this' : 'You are wearing this'}</button>
+    ${changed ? `<button class="link" type="button" data-act="ward-undo">Undo changes</button>` : ''}<button class="link" type="button" data-act="ward-usual">Back to my usual clothes</button></div></div>
+    <p class="small muted">Try things on in the mirror. Nothing changes on the street until you tap “Wear this”. No one gets a message. ${on} just sees you on the street.</p>`;
+  WSLOTS.forEach(k => {
+    const v = d[k], def = k === 'outer' ? 'none' : 'usual', cur = d.col[k] || WDEF[v];
+    h += `<div class="sec"><h3>${WARD_NAME[k]}</h3><div class="chips">${WARD[k].map(([id, l]) => chip('ward-pick', id, l, v === id, `data-slot="${k}"`)).join('')}</div>`;
+    if (v !== def) h += `<div class="swatches" role="group" aria-label="${WARD_NAME[k]} color">${WCOL.map(([hex, nm]) => `<button type="button" class="sw${cur === hex ? ' on' : ''}" data-act="ward-col" data-slot="${k}" data-v="${hex}" style="--c:${hex}" aria-label="${nm}" aria-pressed="${cur === hex}" title="${nm}"></button>`).join('')}</div>`;
+    h += `</div>`;
+  });
+  return h;
+}
+ACT['ward-pick'] = b => {
+  const d = UI.ward.d, k = b.dataset.slot, v = b.dataset.v; if (!d || !WARD[k]) return;
+  d[k] = v; delete d.col[k];
+  if (k === 'outer' && v === 'suit'){ if (d.top === 'usual') d.top = 'shirt'; d.bottom = 'suitpants'; delete d.col.bottom; delete d.col.top; }
+  renderSheet();
+};
+ACT['ward-col'] = b => {
+  const d = UI.ward.d, k = b.dataset.slot, v = b.dataset.v; if (!d || !WCOL.some(x => x[0] === v)) return;
+  d.col[k] = v;
+  if (k === 'outer' && d.outer === 'suit' && d.bottom === 'suitpants') d.col.bottom = v;
+  renderSheet();
+};
+ACT['ward-usual'] = () => { UI.ward.d = wardDefault(); renderSheet(); };
+ACT['ward-undo'] = () => { UI.ward.d = wardNorm(S.outfits[ME]); renderSheet(); };
+ACT['ward-save'] = () => {
+  const d = wardNorm(UI.ward.d);
+  put('outfits', ME, Object.assign({p:ME, at:now()}, d)).then(ok => { if (ok){ UI.ward.d = wardNorm(d); toast('Looking good! Your character changed clothes.'); renderSheet(); } });
+};
 ACT['demo-switch'] = () => switchDemo();
 ACT['demo-reset'] = () => { Demo.data = demoSeed(); Demo.save(); COLS.forEach(c => Demo.notify(c)); Demo.notify(Store.privCol); toast('Demo reset.'); };
 ACT['reset-who'] = () => { put('meta', 'players', {}).then(ok => { if (ok){ ME = OTHER = null; closeSheet(); maybeIdentify(true); } }); };
@@ -2197,16 +2474,18 @@ function afterIdentify(){
     postcardDone = true;
     migrateLegacy();
     const since = lastSeen();
+    SINCE0 = since; updateBar();
     const items = since ? sinceItems(since) : [];
-    if (items.length && $('#overlay').hidden) showPostcard(items, since); else markSeen();
+    if (items.length && !quietMode() && $('#overlay').hidden) showPostcard(items, since); else markSeen();
   };
   tryPost();
 }
 function sinceItems(since){
   const o = OTHER, on = nameOf(o), items = [];
   const tier = openTier();
+  const ot = todayOf(o); if (ot && ot.at > since){ const pr = todayPreset(ot.key); items.push({text:`${on} today: ${pr[1]} ${pr[2]}${ot.note ? ' · “' + ot.note + '”' : ''}`, place:o + 'Home'}); }
   const yourTurn = cardList().filter(c => { const a = ans(c.id, o); return c.tier <= tier && a && a.at > since && !ans(c.id, ME); }).length;
-  if (yourTurn) items.push({text:`${on} answered ${yourTurn} card${yourTurn > 1 ? 's' : ''}. Answer ${yourTurn > 1 ? 'them' : 'it'} to see both answers.`, place:'books'});
+  if (yourTurn) items.push({text:`${on} answered ${yourTurn} card${yourTurn > 1 ? 's' : ''}. ${yourTurn > 1 ? 'They wait' : 'It waits'} in the bookshop, no rush.`, place:'books'});
   const newly = cardList().filter(c => opened(c) && openedAt(c) > since && ans(c.id, o).at > since).length;
   if (newly) items.push({text:`You both answered ${newly} card${newly > 1 ? 's' : ''}. ${newly > 1 ? newly + ' new lanterns' : 'A new lantern'} on the bridge.`, place:'bridge'});
   const w = S.windows[o];
@@ -2220,16 +2499,17 @@ function sinceItems(since){
   const lt = Object.values(S.letters).filter(l => l.to === ME && l.at > since).length;
   if (lt) items.push({text:`${lt > 1 ? lt + ' letters' : 'A letter'} in your mailbox.`, place:ME + 'Home'});
   const pn = Object.values(S.plans).filter(p => p.by === o && p.status === 'open' && p.at > since).length;
-  if (pn) items.push({text:`${on} suggested ${pn > 1 ? 'some plans' : 'a plan'}. Pick a good time.`, place:'desk'});
+  if (pn) items.push({text:`${on} suggested ${pn > 1 ? 'some plans' : 'a plan'}. No rush.`, place:'desk'});
   if (Object.values(S.plans).some(p => p.by === ME && p.status === 'set' && p.pickBy === o && (p.updAt || 0) > since)) items.push({text:`${on} picked a time for your plan.`, place:'desk'});
   if (Object.values(S.plans).some(p => p.status === 'redo' && p.redoBy === o && (p.updAt || 0) > since)) items.push({text:`${on} asked for other times.`, place:'desk'});
   if (Object.values(S.notes).some(n => n.by === o && n.at > since && !n.done)) items.push({text:`${on} added a topic for your next call.`, place:'desk'});
   const pins = Object.values(S.pins).filter(n => n.by === o && n.at > since).length;
   if (pins) items.push({text:`New place${pins > 1 ? 's' : ''} in the Netherlands.`, place:'desk'});
   const ow = Object.values(S.fridays).filter(w => w.p === o && (w.updAt || w.at) > since).sort((a, b) => b.at - a.at)[0];
-  if (ow && !S.cheers[ow.fri + '__to_' + o]){ const wt = WEATHER.find(x => x[0] === ow.weather); items.push({text:`${on} closed the week ${wt ? wt[1] : ''}. Send a Friday cheer!`, place:'friday'}); }
+  if (ow && !S.cheers[ow.fri + '__to_' + o]){ const wt = WEATHER.find(x => x[0] === ow.weather); items.push({text:`${on} closed the week ${wt ? wt[1] : ''}`, place:'friday'}); }
   const gotCheer = Object.values(S.cheers).filter(c => c.to === ME && c.from === o && c.at > since).sort((a, b) => b.at - a.at)[0];
   if (gotCheer) items.push({text:`${on} sent you a Friday cheer ${stickerOf(gotCheer.sticker)[1]}`, place:'friday'});
+  const fit = S.outfits[o]; if (fit && fit.at > since) items.push({text:`${on} has new clothes on the street 👕`, place:o + 'Home'});
   const nc = Object.values(S.cards).filter(c => c.by === o && c.at > since).length;
   if (nc) items.push({text:`${on} wrote ${nc > 1 ? nc + ' new cards' : 'a new card'}.`, place:'books'});
   return items;
