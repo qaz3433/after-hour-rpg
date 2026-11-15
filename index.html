@@ -435,6 +435,12 @@ ol.depth li b{font-size:19px}
 .ny-tile b{font-size:26px;line-height:1.1}
 .ny-tile span{font-size:13.5px;color:#4b5066}
 @media (max-width:420px){.ny-c .t{font-size:20px}}
+.thread{gap:0}
+.thread .lt{display:flex;flex-direction:column;gap:6px}
+.thread .lt-re{margin-top:12px;padding:10px 0 0 12px;border-left:3px solid rgba(201,119,46,.45)}
+.thread .lt-me.lt-re{border-left-color:rgba(70,140,170,.6)}
+.thread .lt-me .from{color:#2f6d86}
+.reply-box{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(29,32,51,.18);display:flex;flex-direction:column;gap:8px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -2504,8 +2510,7 @@ function renderHome(owner){
     const fk = UI.home.formKind && !UI.home.editId ? UI.home.formKind : null;
     h += `<div class="sec"><h3>Share something</h3><p class="small muted">Add as many as you like. Your window starts fresh every day at midnight (your time). ${on} looks when they walk by.</p><div class="chips">${SLOTS.map(x => chip('post-new', x.k, '+ ' + x.label, fk === x.k)).join('')}</div>${fk ? `<div class="item">${postForm(fk, null)}</div>` : ''}</div>`;
     h += `<div class="sec"><h3>In your window</h3>${feedHTML(ME, true)}</div>`;
-    const inbox = Object.values(S.letters).filter(l => l.to === ME).sort((a, b) => b.at - a.at);
-    h += `<div class="sec"><h3>Your mailbox</h3>${inbox.length ? inbox.slice(0, 20).map(l => `<div class="letter"><div class="row between"><span class="from">From ${esc(nameOf(l.from))} · ${rel(l.at)}</span>${tagPill(l.tag)}</div><p class="hand">${nl(l.text)}</p><div><button class="link" type="button" data-act="reply" data-id="${esc(l._id)}" style="color:#8a4f1f">Reply</button></div></div>`).join('') : `<p class="muted small">No letters yet. Letters from ${on} come here.</p>`}</div>`;
+    h += `<div class="sec"><h3>Letters between you</h3><p class="small muted">Letters from ${on} and your replies, kept together. ${on} sees the same in her window.</p>${mailboxHTML()}</div>`;
     h += composer();
   } else {
     h += todayTheirsHTML(owner);
@@ -2536,9 +2541,36 @@ function slotForm(s){
   f += tagChips(s.k) + `<div class="row"><button class="btn small" type="button" data-act="slot-save" data-k="${s.k}">Add to my window</button>${S.windows[ME] && S.windows[ME].slots && S.windows[ME].slots[s.k] ? `<button class="link" type="button" data-act="slot-cancel">Cancel</button>` : ''}</div>`;
   return f;
 }
+/* letters as threads: a letter and all replies to it stay together, in both windows */
+function letterThreads(){
+  const L = Object.values(S.letters).filter(l => l && l._id && l.text && (l.to === ME || l.from === ME)), byId = {};
+  L.forEach(l => { byId[l._id] = l; });
+  const rootOf = l => { let x = l, g = 0; while (x.replyTo && byId[x.replyTo] && g++ < 60) x = byId[x.replyTo]; return x._id; };
+  const groups = {}; L.forEach(l => { const r = rootOf(l); (groups[r] = groups[r] || []).push(l); });
+  return Object.entries(groups).map(([rid0, arr]) => ({rid:rid0, items:arr.sort((a, b) => a.at - b.at), last:Math.max(...arr.map(x => x.at))})).sort((a, b) => b.last - a.last);
+}
+function mailboxHTML(){
+  const th = letterThreads(), on = esc(nameOf(OTHER));
+  if (!th.length) return `<p class="muted small">No letters yet. Letters between you and ${on} show here.</p>`;
+  const lim = UI.home.mailMore ? 40 : 10;
+  return th.slice(0, lim).map(t => {
+    const items = t.items.map((l, i) => { const mine = l.from === ME; return `<div class="lt${mine ? ' lt-me' : ''}${i ? ' lt-re' : ''}"><div class="row between"><span class="from">${mine ? (i ? 'Your reply' : 'You wrote') : (i ? esc(nameOf(l.from)) + ' replied' : 'From ' + esc(nameOf(l.from)))} · ${rel(l.at)}</span>${!mine ? tagPill(l.tag) : ''}</div><p class="hand">${nl(l.text)}</p></div>`; }).join('');
+    const last = t.items[t.items.length - 1], open = UI.comp.replyTo === t.rid;
+    const box = open ? `<div class="reply-box">${field('r-text', 'Your reply', `<textarea id="r-text" rows="3" maxlength="1500" data-check></textarea>`)}<div class="checker" id="chk-r-text" aria-live="polite"></div><div class="row"><button class="btn small" type="button" data-act="send-reply" data-id="${esc(last._id)}">Send reply</button><button class="link" type="button" data-act="reply-cancel">Cancel</button></div></div>`
+      : `<div><button class="link" type="button" data-act="reply" data-id="${esc(t.rid)}" style="color:#8a4f1f">Reply</button></div>`;
+    return `<div class="letter thread">${items}${box}</div>`;
+  }).join('') + (th.length > 10 ? `<button class="link" type="button" data-act="mail-more">${UI.home.mailMore ? 'Show fewer letters' : 'Show older letters'}</button>` : '');
+}
+ACT['mail-more'] = () => { UI.home.mailMore = !UI.home.mailMore; renderSheet(); };
+ACT['send-reply'] = b => {
+  const text = val('r-text').trim(); if (!text) return toast('Write your reply first.');
+  const to = b.dataset.id; if (!S.letters[to]) return toast('That letter is gone.');
+  clearDR('r-text'); UI.comp.replyTo = null;
+  put('letters', rid('l_'), {from:ME, to:OTHER, text, tag:'none', replyTo:to, at:now()}).then(ok => { if (ok){ toast(`Sent. It is under the letter, in ${nameOf(OTHER)}'s window too.`); renderSheet(); } });
+};
 function composer(){
-  const on = esc(nameOf(OTHER)), rep = UI.comp.replyTo ? S.letters[UI.comp.replyTo] : null;
-  return `<div class="sec" id="composer"><h3>Write a letter to ${on}</h3>${rep ? `<p class="small muted">Reply to: “${esc(rep.text.slice(0, 80))}${rep.text.length > 80 ? '…' : ''}” <button class="link" type="button" data-act="reply-cancel">Cancel</button></p>` : `<p class="small muted">Slower than a chat, on purpose. It waits in ${on}'s window.</p>`}
+  const on = esc(nameOf(OTHER));
+  return `<div class="sec" id="composer"><h3>Write a new letter to ${on}</h3><p class="small muted">Slower than a chat, on purpose. It waits in ${on}'s window.</p>
     ${field('c-text', 'Your letter', `<textarea id="c-text" rows="4" maxlength="1500" data-check></textarea>`)}<div class="checker" id="chk-c-text" aria-live="polite"></div>
     ${tagChips('compose')}<div class="row"><button class="btn" type="button" data-act="send-letter">Send the letter</button></div></div>`;
 }
@@ -2631,9 +2663,9 @@ ACT.wreply = b => {
   put('wreplies', rid('r_'), {owner, slot:tslotOf(p), forAt:tkeyOf(p), by:ME, text, at:now()}).then(ok => { if (!ok) return; toast('Sent.'); const a = document.activeElement; if (a && a.blur && $('#sheetBody').contains(a)) a.blur(); renderSheet(); });
 };
 ACT.line = b => { const owner = UI.place === 'jillHome' ? 'jill' : 'marta', k = b.dataset.k, it = ((S.windows[owner] || {}).slots || {})[k]; if (!it) return; const line = val('line-' + k).trim(); if (!line) return toast('Write a line first.'); const id = `${owner}__${k}__${ME}`, cur = S.stamps[id]; clearDR('line-' + k); put('stamps', id, {owner, slot:k, by:ME, emoji:cur && cur.forAt === it.at ? cur.emoji || '' : '', line, forAt:it.at, at:now()}).then(ok => ok && toast('Sent.')); };
-ACT.reply = b => { UI.comp.replyTo = b.dataset.id; renderSheet(); setTimeout(() => { const el = $('#c-text'); if (el){ el.scrollIntoView({block:'center'}); el.focus(); } }, 40); };
+ACT.reply = b => { UI.comp.replyTo = b.dataset.id; renderSheet(); setTimeout(() => { const el = $('#r-text'); if (el){ el.scrollIntoView({block:'center'}); el.focus(); } }, 40); };
 ACT['reply-cancel'] = () => { UI.comp.replyTo = null; renderSheet(); };
-ACT['send-letter'] = () => { const text = val('c-text').trim(); if (!text) return toast('Write the letter first.'); clearDR('c-text'); const l = {from:ME, to:OTHER, text, tag:UI.tags.compose, at:now()}; if (UI.comp.replyTo) l.replyTo = UI.comp.replyTo; UI.comp.replyTo = null; put('letters', rid('l_'), l).then(ok => ok && toast(`Sent to ${nameOf(OTHER)}'s mailbox.`)); };
+ACT['send-letter'] = () => { const text = val('c-text').trim(); if (!text) return toast('Write the letter first.'); clearDR('c-text'); const l = {from:ME, to:OTHER, text, tag:UI.tags.compose, at:now()}; put('letters', rid('l_'), l).then(ok => ok && toast(`Sent to ${nameOf(OTHER)}'s mailbox.`)); };
 
 
 /* ---------- Friday Fighting ---------- */
