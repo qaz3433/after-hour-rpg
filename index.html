@@ -417,6 +417,24 @@ ol.depth li b{font-size:19px}
 .pl-line small{color:#4b5066;white-space:nowrap}
 .sp-steps{padding-left:22px;margin:6px 0;display:flex;flex-direction:column;gap:4px}
 .sec code{font-size:13px;word-break:break-all;background:rgba(29,32,51,.07);padding:1px 4px;border-radius:4px}
+.win{display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center}
+.win .w-a{grid-column:1;font-size:16px}
+.win .w-b{grid-column:1;color:#4b5066;font-size:14.5px}
+.win .w-d{grid-column:2;grid-row:1/3;font-size:13.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.win small{font-weight:400}
+.ny-clocks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ny-c{border:1px solid var(--line);border-radius:14px;padding:12px;background:linear-gradient(160deg,#1b2350,#34305f);color:#fff6e0}
+.ny-c .who{font-size:13.5px;font-weight:700;opacity:.85;margin:0}
+.ny-c .t{font-size:24px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.ny-c .d{font-size:13.5px;opacity:.8;margin:0}
+.ny-sealed{background:#fff6e0;border:1px dashed #c9772e;border-radius:12px;padding:10px 12px}
+.ny-letter{background:#fffdf6;border:1px solid var(--line);border-left:4px solid #f2b661;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.ny-letter.mine{border-left-color:#93c4d6}
+.ny-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.ny-tile{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fffdf8;display:flex;flex-direction:column;gap:2px}
+.ny-tile b{font-size:26px;line-height:1.1}
+.ny-tile span{font-size:13.5px;color:#4b5066}
+@media (max-width:420px){.ny-c .t{font-size:20px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -426,6 +444,7 @@ ol.depth li b{font-size:19px}
 <header class="hud">
   <div class="brand"><span class="word">Dobranocka</span><span class="clocks" id="clocks"></span></div>
   <div class="hud-r">
+    <button class="pill" id="nyPill" type="button" hidden><span aria-hidden="true">🎆</span><span class="lw"> New Year</span></button>
     <button class="pill" id="musicPill" type="button" hidden></button>
     <button class="pill" id="todayPill" type="button" hidden></button>
     <button class="pill" id="lanternPill" type="button" aria-label="Lanterns lit"></button>
@@ -580,7 +599,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -686,7 +705,8 @@ function unlocked(n){ return lanternCount() >= n; }
 function depthOf(p){ const d = S.meta.depth; return clamp(+(d && d[p]) || 1, 1, 3); }
 function openTier(){ return Math.min(depthOf('jill'), depthOf('marta')); }
 function signOf(p){ const w = S.windows[p]; return (w && SIGNS[w.sign]) ? w.sign : 'open'; }
-function availOf(p){ const a = S.avail[p]; return (a && Array.isArray(a.wd) && Array.isArray(a.we)) ? a : DEFAULT_AVAIL[p]; }
+function availSet(p){ const a = S.avail[p]; return !!(a && Array.isArray(a.wd) && Array.isArray(a.we) && (a.wd.length || a.we.length)); }
+function availOf(p){ const a = S.avail[p]; return (a && Array.isArray(a.wd) && Array.isArray(a.we)) ? a : {wd:[], we:[]}; }
 function freeAt(p, t){ const x = tzParts(t, P[p].tz); const av = availOf(p); const we = x.wd === 'Sat' || x.wd === 'Sun'; return (we ? av.we : av.wd).includes(x.h); }
 function goodWindows(days){
   let t = Math.ceil(now() / H1) * H1; const end = t + (days || 7) * D1; const out = []; let cur = null;
@@ -695,7 +715,7 @@ function goodWindows(days){
   }
   return out;
 }
-function slotFits(s, d){ const bad = []; ['jill','marta'].forEach(p => { for (let t = s; t < s + (d || 60) * 60000; t += H1){ if (!freeAt(p, Math.floor(t / H1) * H1)){ bad.push(p); break; } } }); return bad; }
+function slotFits(s, d){ const bad = []; ['jill','marta'].filter(availSet).forEach(p => { for (let t = s; t < s + (d || 60) * 60000; t += H1){ if (!freeAt(p, Math.floor(t / H1) * H1)){ bad.push(p); break; } } }); return bad; }
 function lastSeen(){ const st = S.priv.state; return (st && st.lastSeen) || 0; }
 /* badges = only what is NEW since you last opened the app (or since you last opened that place). Never a to-do count. */
 let SINCE0 = null; const VIS = {};
@@ -1520,6 +1540,7 @@ function frame(ts){
   if (staticDirty) renderStatic();
   const c = ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawSky(c, t);
+  nyTick(t); drawFireworks(c, dt);
   c.save(); c.translate(0, view.oy); c.scale(view.scale, view.scale); c.translate(-cam * 0.4, 0); drawFar(c, t); c.restore();
   c.save(); c.translate(0, view.oy); c.scale(view.scale, view.scale); c.translate(-cam, 0);
   const sx = Math.max(0, cam), sw = Math.min(W, cam + view.visW + 2) - sx;
@@ -1539,6 +1560,7 @@ function frame(ts){
   if (ME){ statusBubble(c, player.x, feetY(player.x), me, dir * push); musicBubble(c, player.x, feetY(player.x), me, dir * push); }
   c.restore();
   const vg = c.createRadialGradient(VW / 2, VH * .55, Math.min(VW, VH) * .35, VW / 2, VH * .55, Math.max(VW, VH) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.35)'); c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
+  nyOverlay(c);
   positionPrompt();
   requestAnimationFrame(frame);
 }
@@ -1616,6 +1638,7 @@ function updateHUD(){
   $('#lanternPill').innerHTML = `${ICON.lantern}<span>${n}<span class="lw"> lanterns</span></span>`;
   $('#lanternPill').setAttribute('aria-label', `${n} lanterns lit. Go to the bridge.`);
   const tp = $('#todayPill'); if (ME){ const td = todayOf(ME), pr = td && todayPreset(td.key); tp.hidden = false; tp.innerHTML = pr ? `<span aria-hidden="true">${pr[1]}</span><span class="lw"> ${esc(pr[2])}</span>` : `<span aria-hidden="true">☀︎</span><span class="lw"> Set today</span>`; tp.setAttribute('aria-label', pr ? `Today: ${pr[2]}. Change it.` : 'Share what kind of day you are having'); } else tp.hidden = true;
+  $('#nyPill').hidden = !(ME && nyNow().season);
   const mp = $('#musicPill'); if (ME && spConnected()){ mp.hidden = false; mp.innerHTML = UI.music ? `<span aria-hidden="true">⏸</span><span class="lw"> Street music</span>` : `<span aria-hidden="true">🎵</span><span class="lw"> Street music</span>`; mp.setAttribute('aria-label', UI.music ? 'Pause the street music' : 'Play our playlist on your Spotify'); mp.setAttribute('aria-pressed', String(!!UI.music)); } else mp.hidden = true;
   $('#mePill').innerHTML = ME ? `<span class="dot" style="background:${P[ME].color}"></span>${esc(P[ME].name)}` : 'How it works';
   const bn = $('#banner');
@@ -1655,6 +1678,7 @@ $('#musicPill').addEventListener('click', async () => {
   } catch(e){ toast(spErrText(e)); }
   finally { musicBusy = false; updateHUD(); }
 });
+$('#nyPill').addEventListener('click', () => { if (ME) openPlace('newyear'); });
 $('#todayPill').addEventListener('click', () => { if (!ME) return; openPlace(ME + 'Home'); setTimeout(() => { const b = $('#sheetBody'); if (b) b.scrollTop = 0; const f = document.querySelector('[data-act="today-pick"]'); if (f) f.focus({preventScroll:true}); }, 60); });
 $('#mePill').addEventListener('click', () => { if (ME) openPlace('about'); });
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -1673,6 +1697,7 @@ const HEAD = {
   friday: () => ({k:'Every weekend', t:'Friday Fighting', s:'The work week is done. Close it, then cheer each other on.'}),
   jillHome: () => homeHead('jill'), martaHome: () => homeHead('marta'),
   about:  () => ({k:'Dobranocka', t:'How this street works', s:'A little goodnight street for two people, 7 hours apart.'}),
+  newyear: () => ({k:'New Year', t:`Two midnights · ${nyNow().Y}`, s:'Taiwan gets there first. The Netherlands a few hours later.'}),
   wardrobe: () => ({k:'Wardrobe', t:'Get dressed', s:`Pick what your character wears. ${nameOf(OTHER)} sees it on the street.`})
 };
 function homeHead(p){ return p === ME ? {k:'Your house', t:'Your window', s:'Your door sign, the things you share, and your letters.'} : {k:`${nameOf(p)}'s house`, t:`${nameOf(p)}'s window`, s:'Look around. Leave a stamp or a letter.'}; }
@@ -1696,7 +1721,7 @@ function openPlace(id){
 function closeSheet(){ if (UI.fri) UI.fri.celebrate = null; UI.place = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); updateBar(); }
 $('#sheetClose').addEventListener('click', closeSheet);
 
-const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, wardrobe:renderWardrobe, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
+const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, newyear:renderNewYear, wardrobe:renderWardrobe, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
 function renderSheet(fresh){
   const body = $('#sheetBody'); if (!UI.place) return;
   const h = HEAD[UI.place](); $('#sheetTitle').textContent = h.t; $('#sheetKicker').textContent = h.k; $('#sheetSub').textContent = h.s;
@@ -2126,10 +2151,16 @@ function renderDesk(){
   const gap = hoursApart();
   let h = `<div class="sec"><div class="clockpair">${['jill', 'marta'].map(p => `<div class="clock who-${p}"><p class="who">${esc(P[p].name)} · ${esc(P[p].place)}</p><p class="t" data-clock="${p}">${fmtT(t, P[p].tz)}</p><p class="d">${esc(fmtWD(t, P[p].tz))}${p === ME ? ' · you' : ''}</p></div>`).join('')}</div>
     <p class="small muted">${gap} hours apart right now. ${gap >= 7 ? 'From the end of March (summer time), it will be 6 hours.' : 'From the end of October (winter time), it will be 7 hours.'} The clocks change by themselves.</p></div>`;
-  const wins = goodWindows(7);
-  h += `<div class="sec"><h3>Times you are both free</h3><p class="small muted">The next 7 days, from your usual free hours. Tap a time to use it in a plan.</p>
-    ${wins.length ? `<div class="windows">${wins.slice(0, 8).map(w => `<button type="button" class="win" data-act="addwin" data-s="${w.s}"><span>${esc(fmtWD(w.s, my))} ${fmtT(w.s, my)}–${fmtT(w.e, my)} <small>you</small></span><span>${esc(fmtWD(w.s, ot))} ${fmtT(w.s, ot)}–${fmtT(w.e, ot)} <small>${on}</small></span></button>`).join('')}</div>` : `<p class="muted">No shared free time this week. Try adding more free hours below.</p>`}
-    <button class="link" type="button" data-act="avail-toggle">${D.showAvail ? 'Hide my free hours' : 'Change my free hours'}</button>${D.showAvail ? availEditor() : ''}</div>`;
+  const both = availSet(ME) && availSet(OTHER), wins = both ? goodWindows(7) : [];
+  const endL = (w, tz) => fmtWD(w.e - 60000, tz) !== fmtWD(w.s, tz) && fmtT(w.e, tz) !== '00:00' ? `${esc(fmtWD(w.e, tz))} ${fmtT(w.e, tz)}` : fmtT(w.e, tz);
+  const winBtn = w => { const hrs = Math.round((w.e - w.s) / H1); return `<button type="button" class="win" data-act="addwin" data-s="${w.s}"><span class="w-a"><b>${esc(fmtWD(w.s, my))} ${fmtT(w.s, my)}–${endL(w, my)}</b> <small>your time</small></span><span class="w-b">${esc(fmtWD(w.s, ot))} ${fmtT(w.s, ot)}–${endL(w, ot)} <small>${on}'s time</small></span><span class="w-d">${hrs} h</span></button>`; };
+  h += `<div class="sec"><h3>Times you are both free</h3>`;
+  if (!availSet(ME)) h += `<p class="small muted">Add your usual free hours first (in your own time). Then the times you are both free show up here.</p>`;
+  else if (!availSet(OTHER)) h += `<p class="small muted">${on} has not added free hours yet, so there is nothing to compare. That's fine. You can still suggest any time below.</p>`;
+  else h += `<p class="small muted">The next 7 days, from both of your usual free hours. Tap a time to use it in a plan.</p>`;
+  h += `
+    ${wins.length ? `<div class="windows">${wins.slice(0, 8).map(winBtn).join('')}</div>` : both ? `<p class="muted">No shared free time in the next 7 days. Your usual hours don't overlap yet.</p>` : ''}
+    <button class="link" type="button" data-act="avail-toggle">${D.showAvail ? 'Hide my free hours' : availSet(ME) ? 'Change my free hours' : 'Add my free hours'}</button>${D.showAvail ? availEditor() : ''}</div>`;
   const waiting = Object.values(S.plans).filter(p => p.by === OTHER && p.status === 'open').sort((a, b) => a.at - b.at);
   if (waiting.length) h += `<div class="sec"><h3>Ideas from ${on}</h3><p class="small muted">No rush. Pick a time when you know.</p>${waiting.map(p => `<div class="item"><h4>${esc(KINDS[p.kind] || 'Plan')}${p.title ? ': ' + esc(p.title) : ''}</h4>${p.note ? `<p class="hand">${nl(p.note)}</p>` : ''}${(p.slots || []).map((s, i) => `<div class="row between"><span class="slot-line">${slotLine(s.s)} · ${s.d} min</span><button class="btn small" type="button" data-act="plan-pick" data-id="${esc(p._id)}" data-i="${i}">This time is good</button></div>`).join('')}
       ${field('redo-' + p._id, 'A better time? (optional)', `<input id="redo-${esc(p._id)}" type="text" maxlength="160">`)}<div class="row"><button class="btn ghost small" type="button" data-act="plan-redo" data-id="${esc(p._id)}">None of these times work</button><span class="small muted">No reason needed.</span></div></div>`).join('')}</div>`;
@@ -2160,7 +2191,7 @@ function renderDesk(){
 function availEditor(){
   const a = availOf(ME), col = P[ME].color;
   const row = (k, label) => `<div><p class="lbl">${label}</p><div class="hours" style="--c:${col}">${Array.from({length:24}, (_, hr) => `<button type="button" class="hour${a[k].includes(hr) ? ' on' : ''}" data-act="hour" data-k="${k}" data-h="${hr}" aria-pressed="${a[k].includes(hr)}" aria-label="${label} ${pad(hr)}:00">${pad(hr)}</button>`).join('')}</div></div>`;
-  return `<div class="stack"><p class="small muted">These are your hours, in ${esc(P[ME].place)} time. Tap an hour to turn it on or off. ${esc(nameOf(OTHER))} sets their own.</p>${row('wd', 'Weekdays')}${row('we', 'Weekends')}</div>`;
+  return `<div class="stack"><p class="small muted">These are your usual free hours, in ${esc(P[ME].place)} time (now ${fmtT(now(), P[ME].tz)}). Tap an hour to turn it on or off. ${esc(nameOf(OTHER))} sets her own, in her time. The game turns them into each other's time for you.</p>${row('wd', 'Weekdays')}${row('we', 'Weekends')}</div>`;
 }
 let availT = 0;
 ACT['avail-toggle'] = () => { UI.desk.showAvail = !UI.desk.showAvail; renderSheet(); };
@@ -2414,15 +2445,30 @@ function postCard(p, mine){
   const myStamp = st.find(x => x.by === ME);
   return `<div class="item">${head}${postContent(p)}${when}<div class="reacts">${['👀','💛','😂','✨'].map(em => `<button type="button" class="react${myStamp && myStamp.emoji === em ? ' on' : ''}" data-act="stamp" data-o="${owner}" data-id="${esc(p._id)}" data-v="${em}" aria-label="${em === '👀' ? 'Seen it' : 'React ' + em}" aria-pressed="${!!(myStamp && myStamp.emoji === em)}">${em}</button>`).join('')}</div>${threadHTML(p)}</div>`;
 }
+function postToday(p){ return localDate(p.owner, p.at) === localDate(p.owner); }
 function feedHTML(owner, mine){
-  const all = postsOf(owner), cut = now() - 7 * D1, recent = all.filter(p => p.at >= cut), older = all.filter(p => p.at < cut);
-  if (!all.length) return mine ? `<p class="muted">Nothing in your window yet. Share something above.</p>` : `<p class="muted">${esc(nameOf(owner))}'s window is empty now. New things will show here.</p>`;
-  let h = recent.length ? recent.map(p => postCard(p, mine)).join('') : `<p class="muted small">Nothing new this week.</p>`;
-  if (older.length) h += UI.home.showOlder[owner]
-    ? `<p class="lbl" style="margin-top:6px">Older</p>${older.map(p => postCard(p, mine)).join('')}<button class="link" type="button" data-act="older" data-o="${owner}">Hide older posts</button>`
-    : `<button class="link" type="button" data-act="older" data-o="${owner}">Show older posts (${older.length})</button>`;
-  return h;
+  const all = postsOf(owner).filter(postToday);
+  if (!all.length) return mine ? `<p class="muted">Nothing in your window today. Share something above.</p>` : `<p class="muted">${esc(nameOf(owner))}'s window is empty today. New things will show here.</p>`;
+  return all.map(p => postCard(p, mine)).join('');
 }
+/* each window starts fresh at its owner's midnight: the owner's device removes yesterday's posts, their photos and replies */
+let cleaning = false, lastClean = 0;
+async function dailyCleanup(){
+  if (cleaning || !ME || !identified || now() - lastClean < 5 * 60000) return;
+  const old = Object.values(S.posts).filter(p => p && p._id && p.owner === ME && !postToday(p));
+  lastClean = now(); if (!old.length) return;
+  cleaning = true;
+  try {
+    for (const p of old){
+      const slot = tslotOf(p), key = tkeyOf(p);
+      for (const st of Object.values(S.stamps)) if (st && st._id && st.owner === ME && st.slot === slot && st.forAt === key) await removeDoc('stamps', st._id);
+      for (const r of Object.values(S.wreplies)) if (r && r._id && r.owner === ME && r.slot === slot && r.forAt === key) await removeDoc('wreplies', r._id);
+      if (p.photoId && p.photoId === p._id && S.photos[p._id]) await removeDoc('photos', p._id);
+      await removeDoc('posts', p._id);
+    }
+  } finally { cleaning = false; }
+}
+setInterval(() => { if (document.visibilityState === 'visible') dailyCleanup(); }, 10 * 60000);
 let migrating = false;
 async function migrateLegacy(){
   if (migrating || !ME) return; const w = S.windows[ME]; if (!w || !w.slots) return;
@@ -2456,7 +2502,7 @@ function renderHome(owner){
     h += `<div class="sec"><div class="row between"><span>👕 Clothes for your character</span><button class="btn ghost small" type="button" data-act="go" data-v="wardrobe">Open the wardrobe</button></div></div>`;
     h += `<div class="sec"><h3>Your door sign</h3><div class="signs">${Object.entries(SIGNS).map(([k, s]) => `<button type="button" class="sign${sign === k ? ' on' : ''}" data-act="sign" data-v="${k}" aria-pressed="${sign === k}"><span><b>${esc(s.label)}</b><span class="small muted">${esc(s.meaning)}</span></span></button>`).join('')}</div><p class="small muted">You both know what each sign means, so nobody has to guess.</p></div>`;
     const fk = UI.home.formKind && !UI.home.editId ? UI.home.formKind : null;
-    h += `<div class="sec"><h3>Share something</h3><p class="small muted">Add as many as you like, any day. Older posts stay below. ${on} looks when they walk by.</p><div class="chips">${SLOTS.map(x => chip('post-new', x.k, '+ ' + x.label, fk === x.k)).join('')}</div>${fk ? `<div class="item">${postForm(fk, null)}</div>` : ''}</div>`;
+    h += `<div class="sec"><h3>Share something</h3><p class="small muted">Add as many as you like. Your window starts fresh every day at midnight (your time). ${on} looks when they walk by.</p><div class="chips">${SLOTS.map(x => chip('post-new', x.k, '+ ' + x.label, fk === x.k)).join('')}</div>${fk ? `<div class="item">${postForm(fk, null)}</div>` : ''}</div>`;
     h += `<div class="sec"><h3>In your window</h3>${feedHTML(ME, true)}</div>`;
     const inbox = Object.values(S.letters).filter(l => l.to === ME).sort((a, b) => b.at - a.at);
     h += `<div class="sec"><h3>Your mailbox</h3>${inbox.length ? inbox.slice(0, 20).map(l => `<div class="letter"><div class="row between"><span class="from">From ${esc(nameOf(l.from))} · ${rel(l.at)}</span>${tagPill(l.tag)}</div><p class="hand">${nl(l.text)}</p><div><button class="link" type="button" data-act="reply" data-id="${esc(l._id)}" style="color:#8a4f1f">Reply</button></div></div>`).join('') : `<p class="muted small">No letters yet. Letters from ${on} come here.</p>`}</div>`;
@@ -2732,11 +2778,12 @@ function renderAbout(){
   let h = `<div class="sec"><ul class="rules">
     <li>Answer cards in the bookshop. You see the answers when you have both answered.</li>
     <li>Each card you both answer lights a lantern. The street slowly changes.</li>
-    <li>Your window is like a small diary. Add songs, moments and wins any day. Letters go to the mailbox.</li>
+    <li>Your window is for today: songs, moments and wins. It starts fresh every day at midnight. Letters go to the mailbox and stay.</li>
     <li>The Travel Desk shows both clocks and when you are both free.</li>
     <li>The bench is private. Write down a worry there before you send anything.</li>
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
+    <li>New Year: from Dec 26, tap 🎆 at the top. Two midnights, fireworks, and a sealed message.</li>
     <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
     <li>Spotify (optional): search songs, play them on your own Spotify, keep one playlist together, and tap 🎵 at the top for street music.</li>
     <li>No read receipts. No “last seen”. No streaks. No timers. Nothing here needs a reply.</li></ul></div>
@@ -2789,6 +2836,134 @@ ACT['sp-cid-save'] = () => {
 ACT['sp-cid-reset'] = () => { put('meta', 'spotify', Object.assign({}, spCfg(), {clientId:''})).then(ok => { if (ok){ spSaveTok(null); npStop(); renderSheet(); } }); };
 ACT['sp-disconnect'] = () => { npStop(); spSaveTok(null); if (S.priv.settings && S.priv.settings.spShare) put('priv', 'settings', Object.assign({}, S.priv.settings, {spShare:false})); toast('Spotify disconnected on this device.'); renderSheet(); };
 ACT['quiet-toggle'] = () => { if (!Store.privCol) return toast('Pick who you are first.'); const q = !quietMode(); put('priv', 'settings', Object.assign({}, S.priv.settings || {}, {quiet:q})).then(ok => { if (ok){ toast(q ? 'Reminders off. No numbers, no postcard.' : 'Reminders on.'); updateBar(); renderSheet(); } }); };
+/* ================= New Year: two midnights ================= */
+function nyInfo(){
+  const x = tzParts(now(), P.marta.tz), Y = x.m === 12 ? x.y + 1 : x.y;
+  const mid = {jill:zonedToUtc(Y, 1, 1, 0, 0, P.jill.tz), marta:zonedToUtc(Y, 1, 1, 0, 0, P.marta.tz)};
+  const start = zonedToUtc(Y - 1, 12, 26, 0, 0, P.jill.tz), end = zonedToUtc(Y, 1, 4, 0, 0, P.marta.tz);
+  return {Y, mid, season:now() >= start && now() < end};
+}
+let NYC = null, nyT = -9;
+function nyNow(){ if (!NYC || Date.now() - nyT > 1000){ nyT = Date.now(); NYC = nyInfo(); } return NYC; }
+function cdText(ms){
+  if (ms <= 0) return '';
+  const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  return d ? `${d} d ${h} h ${m} min` : `${pad(h)}:${pad(m)}:${pad(ss)}`;
+}
+/* fireworks (screen space, in the sky) */
+const FWP = [], FW_COLS = ['#ffd36e', '#ff7a8a', '#8fd3ff', '#b6ff9e', '#d9a6ff', '#fff4d6', '#ff9f43'];
+let fwAutoT = 0, fwSeen = null, fwSent = 0;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function fwLaunch(x){
+  if (FWP.length > 900) return;
+  const y0 = VH * .62;
+  FWP.push({k:'r', x:x != null ? x : VW * (.12 + Math.random() * .76), y0, y:y0, ty:VH * (.08 + Math.random() * .22), t:0, col:pick(FW_COLS)});
+}
+function fwBurst(x, y, col){
+  const n = reduceMotion ? 26 : 56, col2 = pick(FW_COLS);
+  for (let i = 0; i < n; i++){ const a = Math.PI * 2 * i / n + Math.random() * .2, sp = 60 + Math.random() * 95; FWP.push({k:'p', x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:0, life:1.2 + Math.random() * .8, col:i % 3 === 0 ? col2 : col}); }
+}
+function drawFireworks(c, dt){
+  if (!FWP.length) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = FWP.length - 1; i >= 0; i--){
+    const f = FWP[i]; f.t += dt;
+    if (f.k === 'r'){
+      const k = Math.min(1, f.t / .95), e = 1 - Math.pow(1 - k, 3), py = f.y; f.y = f.y0 + (f.ty - f.y0) * e;
+      c.strokeStyle = f.col; c.globalAlpha = .7; c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, Math.min(f.y0, py + 14)); c.lineTo(f.x, f.y); c.stroke();
+      c.globalAlpha = 1; c.fillStyle = '#fff8e0'; c.beginPath(); c.arc(f.x, f.y, 2.2, 0, 7); c.fill();
+      if (k >= 1){ FWP.splice(i, 1); fwBurst(f.x, f.y, f.col); }
+    } else {
+      f.vy += 55 * dt; f.vx *= .985; f.vy *= .985; f.x += f.vx * dt; f.y += f.vy * dt;
+      const a = 1 - f.t / f.life; if (a <= 0){ FWP.splice(i, 1); continue; }
+      c.globalAlpha = a; c.fillStyle = f.col; c.beginPath(); c.arc(f.x, f.y, 1.7 + a * 1.6, 0, 7); c.fill();
+    }
+  }
+  c.restore();
+}
+function nyTick(t){
+  const I = nyNow(); if (!I.season) return;
+  let rate = 0;
+  ['jill', 'marta'].forEach(p => { const d = now() - I.mid[p]; if (d >= 0 && d < 15000) rate = .22; else if (d >= 0 && d < 30 * 60000 && !rate) rate = .8; });
+  if (rate && t - fwAutoT > (reduceMotion ? rate * 3 : rate)){ fwAutoT = t; fwLaunch(); }
+  const f = S.fw && OTHER && S.fw[OTHER];
+  if (f && f.at && f.at !== fwSeen){ const fresh = now() - f.at < 45000 && fwSeen !== null; fwSeen = f.at; if (fresh){ for (let i = 0; i < 3; i++) setTimeout(() => fwLaunch(), i * 280); toast(`${nameOf(OTHER)} lit a firework 🎆`); } }
+  else if (fwSeen === null) fwSeen = f ? f.at : 0;
+}
+function nyOverlay(c){
+  const I = nyNow(); if (!I.season) return;
+  for (const p of ['jill', 'marta']){
+    const d = I.mid[p] - now(); if (d > 10000 || d < -9000) continue;
+    const big = d > 0 ? String(Math.ceil(d / 1000)) : `Happy ${I.Y}!`, sub = d > 0 ? `Midnight in ${P[p].place} (${nameOf(p)})` : `It's ${I.Y} in ${P[p].place} 🎆`;
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 18;
+    c.fillStyle = '#fff6dd'; c.font = `700 ${d > 0 ? Math.min(120, VW * .24) : Math.min(64, VW * .12)}px "Atkinson Hyperlegible", sans-serif`; c.fillText(big, VW / 2, VH * .3);
+    c.font = '700 18px "Atkinson Hyperlegible", sans-serif'; c.fillText(sub, VW / 2, VH * .3 + (d > 0 ? 74 : 46)); c.restore();
+  }
+}
+ACT['ny-fire'] = () => {
+  if (Date.now() - fwSent < 2500) return;
+  fwSent = Date.now();
+  if (VW <= 760) closeSheet();
+  for (let i = 0; i < 3; i++) setTimeout(() => fwLaunch(), 250 + i * 280);
+  if (ME) put('fw', ME, {by:ME, at:now()});
+};
+/* sealed midnight messages */
+const nyMsgId = (Y, from) => `${Y}_${from}`;
+function nyMsg(Y, from){ const m = S.nymsg && S.nymsg[nyMsgId(Y, from)]; return m && m.text ? m : null; }
+ACT['ny-save'] = () => {
+  const I = nyNow(), text = val('ny-text').trim();
+  if (!text) return toast('Write a few words first.');
+  if (now() >= I.mid[OTHER]) return toast('Too late, it is already midnight there.');
+  put('nymsg', nyMsgId(I.Y, ME), {from:ME, to:OTHER, year:I.Y, text:text.slice(0, 1200), at:now()}).then(ok => { if (ok){ clearDR('ny-text'); UI.nyEdit = false; toast('Sealed ✉ It opens at ' + nameOf(OTHER) + "'s midnight."); renderSheet(); } });
+};
+ACT['ny-edit'] = () => { const m = nyMsg(nyNow().Y, ME); if (m) DR['ny-text'] = m.text; UI.nyEdit = true; renderSheet(); };
+ACT['ny-del'] = () => { removeDoc('nymsg', nyMsgId(nyNow().Y, ME)).then(ok => { if (ok){ UI.nyEdit = false; toast('Removed.'); renderSheet(); } }); };
+/* our year, in numbers */
+function yearStats(Y){
+  const from = zonedToUtc(Y - 1, 1, 1, 0, 0, P.jill.tz), to = zonedToUtc(Y, 1, 1, 0, 0, P.marta.tz);
+  const inY = x => x && x.at >= from && x.at < to;
+  const lit = cardList().filter(c => opened(c) && openedAt(c) >= from && openedAt(c) < to);
+  const first = lit.length ? Math.min(...lit.map(openedAt)) : 0;
+  return {
+    first,
+    tiles:[
+      [lit.length, 'lanterns lit together'],
+      [Object.values(S.letters).filter(inY).length, 'letters'],
+      [Object.values(S.plans).filter(p => p.status === 'set' && p.slots && p.slots[p.pick] && p.slots[p.pick].s >= from && p.slots[p.pick].s < Math.min(to, now())).length, 'calls and plans that happened'],
+      [Object.values(S.fridays).filter(inY).length, 'Friday weeks closed'],
+      [Object.values(S.cheers).filter(inY).length, 'Friday cheers'],
+      [Object.values(S.plsongs || {}).filter(inY).length, 'songs in our playlist'],
+      [Object.values(S.pins).filter(inY).length, 'places to visit in the Netherlands']
+    ].filter(x => x[0] > 0)
+  };
+}
+function renderNewYear(){
+  const I = nyNow(), Y = I.Y, my = P[ME].tz, on = esc(nameOf(OTHER));
+  let h = `<div class="sec"><div class="ny-clocks">${['jill', 'marta'].map(p => { const d = I.mid[p] - now(); return `<div class="ny-c who-${p}"><p class="who">${esc(P[p].name)} · ${esc(P[p].place)}</p>
+      ${d > 0 ? `<p class="t" data-ny-to="${I.mid[p]}">${cdText(d)}</p><p class="d">until ${Y}${p === ME ? '' : ` · ${fmtT(I.mid[p], my)} your time`}</p>` : `<p class="t">Happy ${Y}! 🎆</p><p class="d">midnight was ${esc(rel(I.mid[p]))}</p>`}</div>`; }).join('')}</div>
+    <p class="small muted">Two midnights: Taiwan gets there first, the Netherlands ${hoursApart()} hours later. At each midnight the sky over the canal fills with fireworks, for both of you.</p>
+    <div class="row"><button class="btn small" type="button" data-act="ny-fire">🎇 Light a firework</button><span class="small muted">${on} sees it too if the game is open.</span></div></div>`;
+  const mine = nyMsg(Y, ME), theirs = nyMsg(Y, OTHER), openMine = now() >= I.mid[OTHER], openTheirs = now() >= I.mid[ME];
+  h += `<div class="sec"><h3>A message for midnight</h3>`;
+  if (theirs) h += openTheirs
+    ? `<div class="ny-letter"><p class="kicker">From ${on} · opened at your midnight</p><p class="hand">${nl(theirs.text)}</p></div>`
+    : `<p class="ny-sealed">✉ ${on} left you a message. It opens at your midnight, in <b data-ny-to="${I.mid[ME]}">${cdText(I.mid[ME] - now())}</b>.</p>`;
+  if (openMine) h += mine ? `<div class="ny-letter mine"><p class="kicker">Your message · opened at ${on}'s midnight</p><p class="hand">${nl(mine.text)}</p></div>` : '';
+  else if (mine && !UI.nyEdit) h += `<p class="small">✉ Your message is sealed. It opens at ${on}'s midnight (${fmtT(I.mid[OTHER], my)} your time on ${esc(fmtWD(I.mid[OTHER], my))}).</p><div class="row"><button class="link" type="button" data-act="ny-edit">Change it</button><button class="link" type="button" data-act="ny-del">Remove it</button></div>`;
+  else h += `<p class="small muted">Optional. Write something for ${on}. It stays sealed until ${on}'s midnight (00:00 in the ${esc(P[OTHER].place)}, ${fmtT(I.mid[OTHER], my)} your time). No reply needed.</p>
+      ${field('ny-text', 'Your message', `<textarea id="ny-text" rows="4" maxlength="1200" placeholder="Something you liked about this year, or a wish for ${on}'s new year…"></textarea>`)}
+      <div class="row"><button class="btn small" type="button" data-act="ny-save">Seal it ✉</button>${mine ? `<button class="link" type="button" data-act="ny-del">Remove it</button>` : ''}</div>`;
+  h += `</div>`;
+  const st = yearStats(Y);
+  h += `<div class="sec"><h3>Our ${Y - 1} on this street</h3>${st.tiles.length ? `<div class="ny-stats">${st.tiles.map(([n, l]) => `<div class="ny-tile"><b>${n}</b><span>${esc(l)}</span></div>`).join('')}</div>${st.first ? `<p class="small muted">Your first lantern: ${esc(fmtWD(st.first, my))} ${esc(new Intl.DateTimeFormat('en-GB', {timeZone:my, day:'numeric', month:'long'}).format(st.first))}.</p>` : ''}` : `<p class="small muted">Your street is just getting started. Next year's page will be fuller.</p>`}</div>`;
+  return h;
+}
+setInterval(() => {
+  if (UI.place !== 'newyear') return;
+  let cross = false;
+  document.querySelectorAll('#sheetBody [data-ny-to]').forEach(el => { const d = +el.dataset.nyTo - now(); if (d <= 0) cross = true; else el.textContent = cdText(d); });
+  if (cross && !sheetBusy()) renderSheet();
+}, 1000);
 /* ---------- wardrobe sheet ---------- */
 function wardPreview(){
   const c = document.createElement('canvas'); c.width = 320; c.height = 380; c.className = 'ward-mirror'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Your character in these clothes');
@@ -2898,7 +3073,7 @@ function afterIdentify(){
     const ready = loaded.priv && COLS.every(c => loaded[c]);
     if (!ready && Date.now() - wait < 6000){ setTimeout(tryPost, 300); return; }
     postcardDone = true;
-    migrateLegacy();
+    migrateLegacy().then(() => { lastClean = 0; dailyCleanup(); });
     const since = lastSeen();
     SINCE0 = since; updateBar();
     const items = since ? sinceItems(since) : [];
@@ -2935,6 +3110,7 @@ function sinceItems(since){
   if (ow && !S.cheers[ow.fri + '__to_' + o]){ const wt = WEATHER.find(x => x[0] === ow.weather); items.push({text:`${on} closed the week ${wt ? wt[1] : ''}`, place:'friday'}); }
   const gotCheer = Object.values(S.cheers).filter(c => c.to === ME && c.from === o && c.at > since).sort((a, b) => b.at - a.at)[0];
   if (gotCheer) items.push({text:`${on} sent you a Friday cheer ${stickerOf(gotCheer.sticker)[1]}`, place:'friday'});
+  { const I = nyNow(), tm = nyMsg(I.Y, o); if (tm){ if (now() >= I.mid[ME] && I.mid[ME] > since) items.push({text:`Your New Year message from ${on} is open 🎆`, place:'newyear'}); else if (now() < I.mid[ME] && tm.at > since) items.push({text:`${on} left you a New Year message ✉ It opens at your midnight.`, place:'newyear'}); } }
   const fit = S.outfits[o]; if (fit && fit.at > since) items.push({text:`${on} has new clothes on the street 👕`, place:o + 'Home'});
   const nc = Object.values(S.cards).filter(c => c.by === o && c.at > since).length;
   if (nc) items.push({text:`${on} wrote ${nc > 1 ? nc + ' new cards' : 'a new card'}.`, place:'books'});
