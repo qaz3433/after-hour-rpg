@@ -441,6 +441,10 @@ ol.depth li b{font-size:19px}
 .thread .lt-me.lt-re{border-left-color:rgba(70,140,170,.6)}
 .thread .lt-me .from{color:#2f6d86}
 .reply-box{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(29,32,51,.18);display:flex;flex-direction:column;gap:8px}
+.lt-foot{margin-top:6px}
+.lt-more{align-self:flex-start;margin:10px 0 0 12px}
+.arch-head{margin-top:6px;padding-top:8px;border-top:1px dashed rgba(29,32,51,.18)}
+.thread.archived{opacity:.82}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -605,7 +609,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -1610,7 +1614,7 @@ $('#prompt').addEventListener('click', () => { if (promptPlace) openPlace(prompt
 
 /* ================= UI ================= */
 const UI = {place:null, books:{tab:'pick', card:null, shuffle:0, showAll:false, choice:null, guess:null, order:null, editing:false, wtype:'open', wtier:1},
-  desk:{slots:[], kind:'call', showAvail:false, pinCat:'Food'}, bench:{step:0, e:null, route:null, breathing:false}, home:{edit:null, formKind:null, editId:null, confirmDel:null, showOlder:{}, photo:{}, photoBusy:false, photoRemoved:false}, tags:{post:'none', compose:'whenever', song:'none', moment:'none', win:'none', bench:'whenever'}, comp:{replyTo:null}, ward:{d:null}};
+  desk:{slots:[], kind:'call', showAvail:false, pinCat:'Food'}, bench:{step:0, e:null, route:null, breathing:false}, home:{openTh:{}, showArch:false, mailMore:false, edit:null, formKind:null, editId:null, confirmDel:null, showOlder:{}, photo:{}, photoBusy:false, photoRemoved:false}, tags:{post:'none', compose:'whenever', song:'none', moment:'none', win:'none', bench:'whenever'}, comp:{replyTo:null}, ward:{d:null}};
 const ICON = {
   bench:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M4 7.5h16M5 11v7M19 11v7M3 14.5h18"/></svg>',
   house:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V9l7-6 7 6v12M10 21v-5h4v5M8 11h2M14 11h2"/></svg>',
@@ -2510,7 +2514,7 @@ function renderHome(owner){
     const fk = UI.home.formKind && !UI.home.editId ? UI.home.formKind : null;
     h += `<div class="sec"><h3>Share something</h3><p class="small muted">Add as many as you like. Your window starts fresh every day at midnight (your time). ${on} looks when they walk by.</p><div class="chips">${SLOTS.map(x => chip('post-new', x.k, '+ ' + x.label, fk === x.k)).join('')}</div>${fk ? `<div class="item">${postForm(fk, null)}</div>` : ''}</div>`;
     h += `<div class="sec"><h3>In your window</h3>${feedHTML(ME, true)}</div>`;
-    h += `<div class="sec"><h3>Letters between you</h3><p class="small muted">Letters from ${on} and your replies, kept together. ${on} sees the same in her window.</p>${mailboxHTML()}</div>`;
+    h += `<div class="sec"><h3>Letters between you</h3><p class="small muted">Letters and replies stay together. Archive a letter to tidy up; only you see your archive.</p>${mailboxHTML()}</div>`;
     h += composer();
   } else {
     h += todayTheirsHTML(owner);
@@ -2549,18 +2553,40 @@ function letterThreads(){
   const groups = {}; L.forEach(l => { const r = rootOf(l); (groups[r] = groups[r] || []).push(l); });
   return Object.entries(groups).map(([rid0, arr]) => ({rid:rid0, items:arr.sort((a, b) => a.at - b.at), last:Math.max(...arr.map(x => x.at))})).sort((a, b) => b.last - a.last);
 }
+function larch(){ const d = S.larch && S.larch[ME]; return d && d.map && typeof d.map === 'object' ? d.map : {}; }
+const isArch = t => { const a = larch()[t.rid]; return !!a && a >= t.last; };
+function letterThreadHTML(t, archived){
+  const on = esc(nameOf(OTHER)), n = t.items.length, folded = n > 3 && !UI.home.openTh[t.rid];
+  const show = folded ? [t.items[0], ...t.items.slice(-2)] : t.items;
+  const items = show.map((l, k) => { const i = t.items.indexOf(l), mine = l.from === ME;
+    const more = folded && k === 1 ? `<button class="link small lt-more" type="button" data-act="th-open" data-id="${esc(t.rid)}">Show ${n - 3} earlier ${n - 3 === 1 ? 'reply' : 'replies'}</button>` : '';
+    return more + `<div class="lt${mine ? ' lt-me' : ''}${i ? ' lt-re' : ''}"><div class="row between"><span class="from">${mine ? (i ? 'Your reply' : 'You wrote') : (i ? esc(nameOf(l.from)) + ' replied' : 'From ' + esc(nameOf(l.from)))} · ${rel(l.at)}</span>${!mine ? tagPill(l.tag) : ''}</div><p class="hand">${nl(l.text)}</p></div>`; }).join('');
+  const last = t.items[n - 1], open = UI.comp.replyTo === t.rid;
+  const foot = open ? `<div class="reply-box">${field('r-text', 'Your reply', `<textarea id="r-text" rows="3" maxlength="1500" data-check></textarea>`)}<div class="checker" id="chk-r-text" aria-live="polite"></div><div class="row"><button class="btn small" type="button" data-act="send-reply" data-id="${esc(last._id)}">Send reply</button><button class="link" type="button" data-act="reply-cancel">Cancel</button></div></div>`
+    : `<div class="row between lt-foot"><button class="link" type="button" data-act="reply" data-id="${esc(t.rid)}" style="color:#8a4f1f">Reply</button>${archived ? `<button class="link small" type="button" data-act="l-unarch" data-id="${esc(t.rid)}">Move back</button>` : `<button class="link small" type="button" data-act="l-arch" data-id="${esc(t.rid)}">Archive</button>`}</div>`;
+  return `<div class="letter thread${archived ? ' archived' : ''}">${items}${foot}</div>`;
+}
 function mailboxHTML(){
   const th = letterThreads(), on = esc(nameOf(OTHER));
   if (!th.length) return `<p class="muted small">No letters yet. Letters between you and ${on} show here.</p>`;
-  const lim = UI.home.mailMore ? 40 : 10;
-  return th.slice(0, lim).map(t => {
-    const items = t.items.map((l, i) => { const mine = l.from === ME; return `<div class="lt${mine ? ' lt-me' : ''}${i ? ' lt-re' : ''}"><div class="row between"><span class="from">${mine ? (i ? 'Your reply' : 'You wrote') : (i ? esc(nameOf(l.from)) + ' replied' : 'From ' + esc(nameOf(l.from)))} · ${rel(l.at)}</span>${!mine ? tagPill(l.tag) : ''}</div><p class="hand">${nl(l.text)}</p></div>`; }).join('');
-    const last = t.items[t.items.length - 1], open = UI.comp.replyTo === t.rid;
-    const box = open ? `<div class="reply-box">${field('r-text', 'Your reply', `<textarea id="r-text" rows="3" maxlength="1500" data-check></textarea>`)}<div class="checker" id="chk-r-text" aria-live="polite"></div><div class="row"><button class="btn small" type="button" data-act="send-reply" data-id="${esc(last._id)}">Send reply</button><button class="link" type="button" data-act="reply-cancel">Cancel</button></div></div>`
-      : `<div><button class="link" type="button" data-act="reply" data-id="${esc(t.rid)}" style="color:#8a4f1f">Reply</button></div>`;
-    return `<div class="letter thread">${items}${box}</div>`;
-  }).join('') + (th.length > 10 ? `<button class="link" type="button" data-act="mail-more">${UI.home.mailMore ? 'Show fewer letters' : 'Show older letters'}</button>` : '');
+  const act = th.filter(t => !isArch(t)), arc = th.filter(isArch), lim = UI.home.mailMore ? 40 : 6;
+  let h = act.length ? act.slice(0, lim).map(t => letterThreadHTML(t, false)).join('') : `<p class="muted small">All caught up. Your letters are in the archive below.</p>`;
+  if (act.length > 6) h += `<button class="link" type="button" data-act="mail-more">${UI.home.mailMore ? 'Show fewer letters' : `Show ${Math.min(act.length, 40) - 6} more`}</button>`;
+  if (arc.length){
+    h += `<div class="arch-head"><button class="link" type="button" data-act="l-showarch">${UI.home.showArch ? 'Hide' : 'Show'} archived letters (${arc.length})</button></div>`;
+    if (UI.home.showArch) h += arc.slice(0, 40).map(t => letterThreadHTML(t, true)).join('');
+  }
+  return h;
 }
+ACT['th-open'] = b => { UI.home.openTh[b.dataset.id] = true; renderSheet(); };
+ACT['l-arch'] = b => {
+  const live = new Set(letterThreads().map(t => t.rid)), m = {};
+  Object.entries(larch()).forEach(([k, v]) => { if (live.has(k)) m[k] = v; });
+  m[b.dataset.id] = now();
+  put('larch', ME, {p:ME, map:m}).then(ok => { if (ok){ toast('Archived. It comes back by itself if someone replies.'); renderSheet(); } });
+};
+ACT['l-unarch'] = b => { const m = Object.assign({}, larch()); delete m[b.dataset.id]; put('larch', ME, {p:ME, map:m}).then(ok => { if (ok){ toast('Moved back.'); renderSheet(); } }); };
+ACT['l-showarch'] = () => { UI.home.showArch = !UI.home.showArch; renderSheet(); };
 ACT['mail-more'] = () => { UI.home.mailMore = !UI.home.mailMore; renderSheet(); };
 ACT['send-reply'] = b => {
   const text = val('r-text').trim(); if (!text) return toast('Write your reply first.');
