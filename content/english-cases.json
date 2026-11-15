@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedOn": "2026-11-10",
+  "updatedOn": "2026-11-15",
   "episodes": [
     {
       "id": "canal-2026-11-10",
@@ -468,6 +468,617 @@
         "model": "They stopped the music so that the interview could be recorded without background noise. I would confirm the finishing time before turning it on again."
       },
       "reveal": "Nothing was broken. The Owl waited until the recording finished, then restarted the music box with the owner’s thanks."
+    },
+    {
+      "id": "canal-2026-11-17",
+      "date": "2026-11-17",
+      "title": "The Map with a Missing Bridge",
+      "place": "Canal Bookstall",
+      "npc": "Noor the Bookseller",
+      "story": "A tourist leaves an old canal map at Noor’s bookstall and later returns looking worried. The route she marked appears to cross the water where no bridge exists. Noor wonders whether the map is inaccurate, but the paper is clean and carefully printed. Jill notices a pale rectangle beside the canal line. Marta remembers that the city sometimes uses folding map inserts for temporary routes. Before sending the tourist on a long detour, the detectives decide to inspect the map’s layers and compare it with the street signs.",
+      "clues": {
+        "jill": "A thin cut runs around the pale rectangle, as if a small flap can be lifted.",
+        "marta": "The nearest street sign points to a pedestrian bridge behind the row of houses."
+      },
+      "questions": [
+        {
+          "prompt": "What is the most useful next step?",
+          "options": ["Tell the tourist the map is useless.", "Lift the flap and compare it with the street sign.", "Assume the canal has moved.", "Send everyone back to the station."],
+          "answer": 1,
+          "why": "The cut and the sign are specific evidence that the map may contain a hidden route detail.",
+          "zh": "切痕與路標都是可查證的線索，應先確認折頁是否藏有路線。"
+        },
+        {
+          "prompt": "Which sentence gives sensible conditional advice?",
+          "options": ["If the flap shows a bridge, we can follow that route.", "If the flap showed a bridge yesterday, we can following it.", "Unless the map, take the bridge.", "If finding a bridge, the route was."],
+          "answer": 0,
+          "why": "If + present simple can describe a real condition, followed by a possible action with can.",
+          "zh": "真實可能的條件可用 if＋現在式，再用 can 說明可採取的行動。"
+        }
+      ],
+      "order": {
+        "chunks": ["before choosing", "We should check the hidden flap", "a longer route."],
+        "solution": [1, 0, 2],
+        "why": "Place the action first and attach before + -ing to show which decision should wait.",
+        "zh": "先說要做的行動，再用 before＋動名詞交代應延後的決定。",
+        "sentence": "We should check the hidden flap before choosing a longer route."
+      },
+      "language": {
+        "phrase": "take a closer look",
+        "meaning": "更仔細查看",
+        "example": "Let’s take a closer look before we change our route."
+      },
+      "writing": {
+        "prompt": "Advise the tourist using one observed fact and one conditional sentence.",
+        "starter": "We can see that ... . If ..., we can ...",
+        "stretch": "Explain why checking a small detail is better than immediately accepting a large assumption.",
+        "model": "We can see a cut around the pale rectangle. If it is a folding flap, we can open it and check whether it shows the missing bridge."
+      },
+      "reveal": "The rectangle opened into a tiny street plan. It showed the bridge behind the houses, and the tourist reached her destination without a detour."
+    },
+    {
+      "id": "canal-2026-11-18",
+      "date": "2026-11-18",
+      "title": "The Key Beneath the Apples",
+      "place": "Evening Market",
+      "npc": "Mila the Grocer",
+      "story": "After the market closes, Mila cannot find the key to her storage room. She remembers placing it beside the till before carrying in a crate of apples. The till area is empty, and the door has not been forced. A vendor says a child had returned a loose apple to the nearest crate. Jill checks the floor for anything that might have fallen. Marta compares the apple crates with Mila’s delivery list. The detectives need to reconstruct the order of events instead of accusing the last person near the stall.",
+      "clues": {
+        "jill": "A narrow metal scratch appears on the wooden crate beneath the top layer of apples.",
+        "marta": "The crate beside the till was moved after Mila had placed the key there."
+      },
+      "questions": [
+        {
+          "prompt": "Which explanation best fits both clues?",
+          "options": ["The key may have fallen into the crate when it was moved.", "The child certainly locked the room.", "The storage door made the scratch.", "The delivery list stole the key."],
+          "answer": 0,
+          "why": "The moved crate and the metal scratch support an accidental fall without proving who caused it.",
+          "zh": "移動過的箱子與金屬刮痕支持『意外掉入』，但不能據此怪罪某個人。"
+        },
+        {
+          "prompt": "Which sentence correctly shows the earlier past action?",
+          "options": ["Mila has placed the key before the crate moved yesterday.", "Mila had placed the key down before the crate was moved.", "Mila had place the key before moving.", "Mila was placed the key before the crate."],
+          "answer": 1,
+          "why": "Past perfect marks the action that happened before another past event.",
+          "zh": "過去完成式 had placed 表示在另一個過去事件之前已經發生的動作。"
+        }
+      ],
+      "order": {
+        "chunks": ["before anyone moved", "Mila had put the key", "the apple crate.", "beside the till"],
+        "solution": [1, 3, 0, 2],
+        "why": "Use had + past participle for the earlier event, then before for the later event.",
+        "zh": "較早的事件用 had＋過去分詞，再用 before 接較晚發生的事件。",
+        "sentence": "Mila had put the key beside the till before anyone moved the apple crate."
+      },
+      "language": {
+        "phrase": "retrace our steps",
+        "meaning": "回頭重建走過的步驟",
+        "example": "We should retrace our steps from the moment the delivery arrived."
+      },
+      "writing": {
+        "prompt": "Reconstruct the likely sequence without blaming anyone.",
+        "starter": "First, Mila had ... . Later, ... may have ...",
+        "stretch": "Identify which part is observed evidence and which part remains an inference.",
+        "model": "First, Mila had left the key beside the till. Later, the crate may have knocked it into the apples when someone moved the delivery."
+      },
+      "reveal": "The key was under the apples beside the metal scratch. It had slid into the crate during the rushed delivery."
+    },
+    {
+      "id": "canal-2026-11-19",
+      "date": "2026-11-19",
+      "title": "Three Umbrellas, One Name",
+      "place": "Canal Library",
+      "npc": "Iris the Librarian",
+      "story": "Three nearly identical green umbrellas remain in the library stand after a rainy reading event. A label inside each one says “Sam,” but only one visitor with that name attended. Iris suspects somebody copied the label as a joke. Jill notices that the handwriting is printed rather than written by hand. Marta checks the event notice and sees that Sam is also the name of a local umbrella-repair service. Instead of deciding that two umbrellas were taken by mistake, the detectives examine what the repeated name might actually identify.",
+      "clues": {
+        "jill": "Each label has a different repair number beneath the word Sam.",
+        "marta": "A receipt on the desk says Sam’s Repairs returned three umbrellas before the event."
+      },
+      "questions": [
+        {
+          "prompt": "What does the name most likely identify?",
+          "options": ["A single visitor who owns all green objects.", "A secret library club.", "The repair service that handled the umbrellas.", "The person who copied the event notice."],
+          "answer": 2,
+          "why": "The repair numbers and receipt explain why the same printed name appears on three umbrellas.",
+          "zh": "維修編號與收據共同說明，Sam 指的是維修店而非持有人。"
+        },
+        {
+          "prompt": "Choose the natural alternative with rather than.",
+          "options": ["We should checking the labels rather than guess.", "We should check the repair numbers rather than guess who owns them.", "Rather than we guessed, check numbers.", "We rather checking than ownership."],
+          "answer": 1,
+          "why": "Rather than can contrast two base-verb actions after should: check rather than guess.",
+          "zh": "should 後以兩個原形動詞形成對比：check rather than guess。"
+        }
+      ],
+      "order": {
+        "chunks": ["rather than assuming", "Let’s use the repair numbers", "the labels name an owner."],
+        "solution": [1, 0, 2],
+        "why": "Use rather than + -ing to contrast evidence-based action with an unsupported assumption.",
+        "zh": "用 rather than＋動名詞，對比查證行動與沒有根據的假設。",
+        "sentence": "Let’s use the repair numbers rather than assuming the labels name an owner."
+      },
+      "language": {
+        "phrase": "stand for",
+        "meaning": "代表、表示",
+        "example": "What does the name on this label stand for?"
+      },
+      "writing": {
+        "prompt": "Explain how the meaning of the label changes when both clues are considered.",
+        "starter": "At first, the label seemed to ... . However, ...",
+        "stretch": "Describe why the same word can support different interpretations in different contexts.",
+        "model": "At first, the label seemed to name an owner. However, the repair numbers and receipt show that Sam is probably the service that repaired them."
+      },
+      "reveal": "All three umbrellas belonged to different readers. Sam’s Repairs had added service labels so each customer could collect the correct one."
+    },
+    {
+      "id": "canal-2026-11-20",
+      "date": "2026-11-20",
+      "title": "The Postcard on the Water",
+      "place": "West Canal Steps",
+      "npc": "Theo the Boat Guide",
+      "story": "Theo spots a postcard floating inside a clear sleeve near the canal steps. It is addressed but has no stamp, and the message ends halfway through a sentence. He worries that somebody dropped it before posting it. Jill sees a blue cord tied to the sleeve. Marta notices several similar sleeves hanging from a small boat farther along the canal. The detectives must decide whether the card is lost mail or part of something intentionally placed on the water before removing it.",
+      "clues": {
+        "jill": "The blue cord is securely knotted and shows no torn end.",
+        "marta": "A sign on the boat advertises a floating postcard art display opening tonight."
+      },
+      "questions": [
+        {
+          "prompt": "Which conclusion is best supported?",
+          "options": ["The postcard was probably placed there for the display.", "The unfinished sentence proves an emergency.", "Every postcard in the canal is lost mail.", "Theo wrote the message himself."],
+          "answer": 0,
+          "why": "The intact cord and the display sign support intentional placement more strongly than accidental loss.",
+          "zh": "完整的繩結和展覽告示，比『不小心遺失』更能支持刻意擺放的解釋。"
+        },
+        {
+          "prompt": "Which passive sentence is correct?",
+          "options": ["The postcard placed in a sleeve by the artist.", "The postcard was place in a sleeve.", "The postcard was placed in a sleeve for the display.", "The postcard has placing for display."],
+          "answer": 2,
+          "why": "The passive uses was + past participle: was placed.",
+          "zh": "被動語態使用 was＋過去分詞：was placed。"
+        }
+      ],
+      "order": {
+        "chunks": ["as part of", "The postcard was placed", "a floating art display.", "in the canal"],
+        "solution": [1, 3, 0, 2],
+        "why": "Build the passive action first, then add location and purpose.",
+        "zh": "先組成被動動作，再補上地點與用途。",
+        "sentence": "The postcard was placed in the canal as part of a floating art display."
+      },
+      "language": {
+        "phrase": "on purpose",
+        "meaning": "故意地、有意安排地",
+        "example": "The sleeve may have been tied there on purpose."
+      },
+      "writing": {
+        "prompt": "Explain why Theo should wait before treating the postcard as lost property.",
+        "starter": "Although it looks like ..., the evidence suggests ...",
+        "stretch": "Compare the accidental-loss theory with the intentional-display theory and rank the evidence.",
+        "model": "Although it looks like lost mail, the intact cord and the boat sign suggest it was placed there on purpose for the exhibition."
+      },
+      "reveal": "The artist confirmed that the unfinished messages invited visitors to imagine their own endings. The postcard remained safely attached to the display."
+    },
+    {
+      "id": "canal-2026-11-21",
+      "date": "2026-11-21",
+      "title": "The Light Above Number Twelve",
+      "place": "Narrow House Lane",
+      "npc": "Mrs de Vries",
+      "story": "Every evening, a small upstairs light above number twelve flashes twice and then goes dark. Mrs de Vries thinks the old wiring is failing, but an electrician inspected it last week. Tonight the flashes happen just as a grocery bicycle reaches the lane. Jill times the pattern and finds that it repeats at the same minute. Marta asks the rider whether the light means anything to the household. The detectives consider a practical signal before requesting another repair visit.",
+      "clues": {
+        "jill": "The light is switched from inside; it does not flicker randomly when nobody touches it.",
+        "marta": "The rider says the resident flashes the light when a delivery should be left with the downstairs neighbour."
+      },
+      "questions": [
+        {
+          "prompt": "Why is another repair visit probably unnecessary?",
+          "options": ["The house has no electricity.", "The flashes are a deliberate delivery signal.", "All old wiring repairs itself.", "The rider controls every light in the lane."],
+          "answer": 1,
+          "why": "The controlled timing and the rider’s explanation identify a purposeful pattern.",
+          "zh": "固定時間、由屋內控制，加上送貨員的說明，顯示這是刻意的訊號。"
+        },
+        {
+          "prompt": "Which sentence uses unless correctly?",
+          "options": ["Unless the pattern changes, we do not need to report a fault.", "Unless the light will changing, report no fault.", "We unless need an electrician the light.", "Unless because it flashes, it was broken."],
+          "answer": 0,
+          "why": "Unless means except if and is followed here by the present simple.",
+          "zh": "unless 表示『除非』，此處後面接現在式 changes。"
+        }
+      ],
+      "order": {
+        "chunks": ["we should treat it", "Unless the pattern becomes irregular,", "as a planned signal."],
+        "solution": [1, 0, 2],
+        "why": "Start with the unless condition, then state the conclusion that applies otherwise.",
+        "zh": "先放 unless 條件，再說明條件未發生時適用的結論。",
+        "sentence": "Unless the pattern becomes irregular, we should treat it as a planned signal."
+      },
+      "language": {
+        "phrase": "rule out",
+        "meaning": "排除某種可能性",
+        "example": "The inspection helps rule out a simple wiring fault."
+      },
+      "writing": {
+        "prompt": "Explain what changed your interpretation of the flashing light.",
+        "starter": "At first, ... . Once we learned ..., ...",
+        "stretch": "Say what new evidence would make you reconsider the signal explanation.",
+        "model": "At first, the flashes looked like a fault. Once we learned that they matched deliveries, the deliberate-signal explanation became much stronger."
+      },
+      "reveal": "The upstairs resident confirmed the arrangement. The two flashes helped the rider deliver groceries without waking a sleeping baby."
+    },
+    {
+      "id": "canal-2026-11-22",
+      "date": "2026-11-22",
+      "title": "The Receipt Without Cheese",
+      "place": "Sunday Cheese Stall",
+      "npc": "Pieter the Cheesemonger",
+      "story": "Pieter finds a paid receipt for an expensive cheese wheel, but no matching wheel is missing from his display. The receipt lists a weight, a time and the words “keep cool,” yet the product line is blank. He wonders whether a customer paid for goods that were never collected. Jill checks the handwriting beside the total. Marta looks at the insulated boxes behind the stall. Rather than refunding an unknown customer immediately, the detectives identify what else the receipt might document.",
+      "clues": {
+        "jill": "The note beside the total reads “festival deposit,” written in Pieter’s own handwriting.",
+        "marta": "One insulated box contains reusable cooling blocks with the same weight shown on the receipt."
+      },
+      "questions": [
+        {
+          "prompt": "What was most likely purchased?",
+          "options": ["A cheese wheel that disappeared.", "A deposit for festival cooling equipment.", "The whole market stall.", "A handwritten product name."],
+          "answer": 1,
+          "why": "The deposit note and matching cooling-block weight explain the blank product line.",
+          "zh": "押金註記與相同重量的保冷塊共同說明，收據不是一般起司商品。"
+        },
+        {
+          "prompt": "Choose the correct relative clause.",
+          "options": ["The box who contains the cooling blocks is labelled.", "The box where contains blocks is labelled.", "The box that contains the cooling blocks is labelled.", "The box that it contains blocks is labelled."],
+          "answer": 2,
+          "why": "That can introduce a defining clause for a thing without repeating the subject.",
+          "zh": "that 可引導修飾物品的限定關係子句，子句內不再重複 it。"
+        }
+      ],
+      "order": {
+        "chunks": ["is behind the stall.", "that matches the receipt", "The insulated box"],
+        "solution": [2, 1, 0],
+        "why": "Put the noun first, its defining that-clause next, and the main verb phrase last.",
+        "zh": "先放名詞，再接限定它的 that 子句，最後接主要動詞。",
+        "sentence": "The insulated box that matches the receipt is behind the stall."
+      },
+      "language": {
+        "phrase": "account for",
+        "meaning": "解釋、說明某項差異或紀錄",
+        "example": "The deposit note may account for the unusual total."
+      },
+      "writing": {
+        "prompt": "Explain how the two clues account for the unusual receipt.",
+        "starter": "The receipt probably records ... because ...",
+        "stretch": "Explain what evidence would still be needed before issuing money to anyone.",
+        "model": "The receipt probably records a festival deposit because Pieter wrote that note and the cooling blocks match the listed weight."
+      },
+      "reveal": "The receipt recorded a refundable deposit for a festival organiser. No cheese or customer payment was missing."
+    },
+    {
+      "id": "canal-2026-11-23",
+      "date": "2026-11-23",
+      "title": "The Bell at the Locked Gate",
+      "place": "Old Courtyard",
+      "npc": "Ravi the Caretaker",
+      "story": "A brass bell rings behind the locked courtyard gate every afternoon, although the building is being renovated and nobody should be inside. Ravi worries that a worker has entered without signing in. The bell rings only once, shortly after the canal clock strikes three. Jill examines the pull cord through the gate. Marta speaks to the baker whose delivery bicycle passes the courtyard at that time. The detectives try to report what each person actually said before deciding whether the gate has been opened.",
+      "clues": {
+        "jill": "The bell cord extends through a gap and is tied to a loose wooden sign outside the gate.",
+        "marta": "The baker said that the sign swung when her bicycle created a strong gust beside the wall."
+      },
+      "questions": [
+        {
+          "prompt": "What most likely rings the bell?",
+          "options": ["A worker hiding in the courtyard.", "The canal clock touching the gate.", "The moving sign pulling the cord.", "Ravi unlocking the door every afternoon."],
+          "answer": 2,
+          "why": "The visible connection between sign and cord explains the timing without requiring entry.",
+          "zh": "招牌與拉繩的實際連接，可以解釋鈴聲，也不需要假設有人進入。"
+        },
+        {
+          "prompt": "Which sentence reports the baker’s words correctly?",
+          "options": ["The baker said that the sign moved in the wind.", "The baker said the sign move tomorrow.", "The baker told that moved the sign.", "The baker said that the sign moving."],
+          "answer": 0,
+          "why": "Said that introduces a complete reported clause with a subject and finite verb.",
+          "zh": "said that 後接完整子句，包含主詞 the sign 與動詞 moved。"
+        }
+      ],
+      "order": {
+        "chunks": ["when her bicycle passed.", "that the sign moved", "The baker explained"],
+        "solution": [2, 1, 0],
+        "why": "Follow explained with a that-clause, then add the time clause.",
+        "zh": "explained 後接 that 子句，再補上 when 時間子句。",
+        "sentence": "The baker explained that the sign moved when her bicycle passed."
+      },
+      "language": {
+        "phrase": "set something off",
+        "meaning": "觸發某物運作或發出聲響",
+        "example": "The moving sign may set the bell off."
+      },
+      "writing": {
+        "prompt": "Report the baker’s observation and connect it to Jill’s physical clue.",
+        "starter": "The baker said that ... . This fits Jill’s clue because ...",
+        "stretch": "Separate the witness report from the conclusion you draw from it.",
+        "model": "The baker said that the sign swung as she passed. This fits Jill’s clue because the sign is tied directly to the bell cord."
+      },
+      "reveal": "Nobody had entered the courtyard. The afternoon delivery created enough wind to move the sign and pull the bell cord once."
+    },
+    {
+      "id": "canal-2026-11-24",
+      "date": "2026-11-24",
+      "title": "The Red Scarf on the Ferry",
+      "place": "Little Ferry Landing",
+      "npc": "Anika the Ferrymaster",
+      "story": "A red scarf is found on the last ferry after all passengers leave. Anika remembers a passenger wearing red, so she prepares to call that person. However, the scarf is much smaller than the one in her memory and smells faintly of lavender. Jill checks the lost-property tag tied to one end. Marta reviews a photograph taken during the crossing. Despite the obvious colour match, the detectives look for details that distinguish two similar objects before contacting anyone.",
+      "clues": {
+        "jill": "The tag includes the initials L.V. and yesterday’s date.",
+        "marta": "The passenger in the photo is still wearing a long red scarf when leaving the ferry."
+      },
+      "questions": [
+        {
+          "prompt": "Why should Anika avoid calling the passenger from the photo?",
+          "options": ["The ferry never carries scarves.", "The passenger still had her scarf when she left.", "Red objects cannot be lost.", "Lavender proves who owns it."],
+          "answer": 1,
+          "why": "The photograph directly shows that the passenger left with a different scarf.",
+          "zh": "照片直接顯示那位乘客離船時仍戴著自己的圍巾。"
+        },
+        {
+          "prompt": "Which sentence uses despite naturally?",
+          "options": ["Despite the colour matches, but they are different.", "Despite of both are red, they differ.", "Despite their similar colour, the scarves are different sizes.", "Despite they similar, sizes different."],
+          "answer": 2,
+          "why": "Despite is followed by a noun phrase here, without adding but in the same clause.",
+          "zh": "despite 後接名詞片語 their similar colour，句中不再加 but。"
+        }
+      ],
+      "order": {
+        "chunks": ["the scarves belong", "Despite looking similar,", "to different people."],
+        "solution": [1, 0, 2],
+        "why": "Use despite + -ing as an opening contrast, followed by the main clause.",
+        "zh": "以 despite＋動名詞開頭表示讓步，再接主要子句。",
+        "sentence": "Despite looking similar, the scarves belong to different people."
+      },
+      "language": {
+        "phrase": "tell apart",
+        "meaning": "分辨兩個相似的人或物",
+        "example": "The tag helps us tell the two scarves apart."
+      },
+      "writing": {
+        "prompt": "Compare the scarves and explain which evidence is most decisive.",
+        "starter": "Despite ..., the two scarves ... . The strongest evidence is ...",
+        "stretch": "Rank colour, size, tag and photograph by reliability for identifying the owner.",
+        "model": "Despite sharing the same colour, the scarves differ in size. The photograph is strongest because it shows the passenger leaving with her own scarf."
+      },
+      "reveal": "The scarf had already been logged the day before for a passenger with the initials L.V. It was accidentally left on the ferry again during sorting."
+    },
+    {
+      "id": "canal-2026-11-25",
+      "date": "2026-11-25",
+      "title": "The Bakery Clock That Ran Early",
+      "place": "Moonrise Bakery",
+      "npc": "Sanne the Baker",
+      "story": "The bakery clock is fifteen minutes fast, and two customers arrive before the shop opens. Sanne says the clock used to show the correct time, but she deliberately changed it during a busy festival week. Now the festival is over, yet the clock remains ahead. Jill notices a note behind the flour jars. Marta compares the opening time printed on the door with the staff schedule. The detectives need to decide whether the early clock is an error, a habit or a useful reminder.",
+      "clues": {
+        "jill": "The note says, “Start the ovens fifteen minutes before the public opening.”",
+        "marta": "The staff schedule begins at 06:45, while customers are admitted at 07:00."
+      },
+      "questions": [
+        {
+          "prompt": "Why was the clock probably set early?",
+          "options": ["To remind staff to begin preparation before opening.", "To make customers lose a whole day.", "Because every clock in town is wrong.", "Because the ovens control the time."],
+          "answer": 0,
+          "why": "The note and staff schedule connect the fifteen-minute difference to preparation time.",
+          "zh": "紙條與員工班表都把十五分鐘的差距指向開店前的準備時間。"
+        },
+        {
+          "prompt": "Which sentence correctly describes a past state that changed?",
+          "options": ["The clock use to show the correct time.", "The clock was used show the time.", "The clock used to show the correct time.", "The clock used showing correct yesterday."],
+          "answer": 2,
+          "why": "Used to + base verb describes a past state or habit that is no longer true.",
+          "zh": "used to＋原形動詞表示過去曾經如此、現在已改變的狀態或習慣。"
+        }
+      ],
+      "order": {
+        "chunks": ["but now it reminds staff", "The clock used to be accurate,", "to prepare early."],
+        "solution": [1, 0, 2],
+        "why": "Contrast the former state with the current purpose using but now.",
+        "zh": "用 but now 對比過去的狀態與現在的用途。",
+        "sentence": "The clock used to be accurate, but now it reminds staff to prepare early."
+      },
+      "language": {
+        "phrase": "ahead of time",
+        "meaning": "提早、在預定時間之前",
+        "example": "The bakers need to heat the ovens ahead of time."
+      },
+      "writing": {
+        "prompt": "Explain the clock’s purpose and one possible source of confusion.",
+        "starter": "The clock is set early so that ... . However, ...",
+        "stretch": "Suggest a solution that preserves the staff reminder without misleading customers.",
+        "model": "The clock is set early so that staff begin preparing on time. However, customers may think the bakery should already be open."
+      },
+      "reveal": "Sanne kept the reminder but moved the clock into the kitchen. The public clock was reset, so staff and customers could both use the right time."
+    },
+    {
+      "id": "canal-2026-11-26",
+      "date": "2026-11-26",
+      "title": "The Sketchbook with Two Owners",
+      "place": "Window Seat Café",
+      "npc": "The Ticket Owl",
+      "story": "A sketchbook left on the window seat contains canal drawings in two very different styles. One page has careful architectural lines, while the next is filled with quick cartoons. The Owl assumes two customers are arguing over the same book because both describe its blue cover. Jill studies the dates written below the drawings. Marta checks the café’s community-art notice. Neither style alone can establish ownership, so the detectives look for an arrangement that explains why two people recognise the book.",
+      "clues": {
+        "jill": "The names Ada and Bo appear on alternating dated pages, with no pages removed.",
+        "marta": "The notice invites pairs to exchange one sketchbook for a month-long drawing project."
+      },
+      "questions": [
+        {
+          "prompt": "Which explanation best fits the evidence?",
+          "options": ["One artist copied every page secretly.", "The book is shared for a paired art project.", "The Owl drew both styles.", "The dates prove the book has no owner."],
+          "answer": 1,
+          "why": "Alternating names and the exchange notice directly support shared use.",
+          "zh": "交替出現的名字與雙人交換活動告示，都支持共同使用的解釋。"
+        },
+        {
+          "prompt": "Which sentence uses neither...nor correctly?",
+          "options": ["Neither the cover nor the drawing style proves sole ownership.", "Neither the cover or style prove ownership.", "The cover neither nor the style proves.", "Neither proves the cover nor drawing."],
+          "answer": 0,
+          "why": "Neither A nor B joins two alternatives that are both excluded.",
+          "zh": "neither A nor B 連接兩個都不成立的選項。"
+        }
+      ],
+      "order": {
+        "chunks": ["proves that only one person", "Neither the blue cover", "owns the sketchbook.", "nor one drawing style"],
+        "solution": [1, 3, 0, 2],
+        "why": "Keep neither and nor parallel before the shared verb proves.",
+        "zh": "neither 與 nor 後面維持平行結構，再共用動詞 proves。",
+        "sentence": "Neither the blue cover nor one drawing style proves that only one person owns the sketchbook."
+      },
+      "language": {
+        "phrase": "take turns",
+        "meaning": "輪流進行",
+        "example": "Ada and Bo take turns adding a page to the sketchbook."
+      },
+      "writing": {
+        "prompt": "Explain why the apparent ownership conflict disappears when the clues are combined.",
+        "starter": "Neither ... nor ... proves ... . Instead, ...",
+        "stretch": "Explain how individual clues can look contradictory until a shared context is found.",
+        "model": "Neither the cover nor one style proves sole ownership. Instead, the alternating names and project notice show that the artists take turns using it."
+      },
+      "reveal": "Ada and Bo arrived together to collect their shared project. Each had described the same book accurately because both were meant to use it."
+    },
+    {
+      "id": "canal-2026-11-27",
+      "date": "2026-11-27",
+      "title": "The Clocks That Disagreed",
+      "place": "Tram Shelter",
+      "npc": "Theo the Guide",
+      "story": "The clock inside the tram shelter shows 18:10, while the clock across the canal shows 18:04. A visitor worries that she has missed her connection. Theo knows both clocks are usually reliable, but one is connected to the tram system and the other belongs to a rowing club. Jill watches the second hands for a full minute. Marta reads a temporary notice below the timetable. The detectives must identify whether the difference is caused by delay, a fault or two clocks serving different purposes.",
+      "clues": {
+        "jill": "Both clocks advance normally; neither loses seconds during the observation.",
+        "marta": "The notice says the tram clock has been moved six minutes ahead during platform repairs to allow extra boarding time."
+      },
+      "questions": [
+        {
+          "prompt": "What explains the six-minute difference?",
+          "options": ["The canal changes time zones.", "The rowing clock has stopped.", "The tram clock was deliberately adjusted.", "The visitor has already missed every tram."],
+          "answer": 2,
+          "why": "Both clocks run steadily, and the notice states that the tram clock was adjusted.",
+          "zh": "兩個鐘都穩定運行，而告示明確指出電車鐘被刻意調快。"
+        },
+        {
+          "prompt": "Which sentence uses by the time correctly?",
+          "options": ["By the time we read the notice, we had already compared both clocks.", "By the time reading notice, compare clocks.", "We had compare clocks by the time notice.", "By the time we will read it, we had compared now."],
+          "answer": 0,
+          "why": "Past perfect marks the earlier completed action before the later past moment introduced by by the time.",
+          "zh": "by the time 引出較晚的過去時間點，較早完成的動作用過去完成式。"
+        }
+      ],
+      "order": {
+        "chunks": ["we had already checked", "By the time Marta found the notice,", "that both clocks were running."],
+        "solution": [1, 0, 2],
+        "why": "Use by the time for the later discovery and past perfect for the earlier check.",
+        "zh": "用 by the time 表示較晚的發現，較早的檢查則用過去完成式。",
+        "sentence": "By the time Marta found the notice, we had already checked that both clocks were running."
+      },
+      "language": {
+        "phrase": "run behind / run ahead",
+        "meaning": "鐘錶走慢／走快",
+        "example": "The tram clock runs ahead, but it is not broken."
+      },
+      "writing": {
+        "prompt": "Reassure the visitor by separating the displayed time from the actual schedule.",
+        "starter": "The clock appears to ..., but ... . According to the notice, ...",
+        "stretch": "Evaluate whether deliberately changing a public clock is helpful or potentially confusing.",
+        "model": "The tram clock appears to be six minutes fast, but it is running normally. According to the notice, it was adjusted during the repairs."
+      },
+      "reveal": "The visitor had not missed her connection. Theo showed her the official timetable, and the tram staff later added a clearer explanation beside the clock."
+    },
+    {
+      "id": "canal-2026-11-28",
+      "date": "2026-11-28",
+      "title": "The Lantern Without a Flame",
+      "place": "Bridge Flower Boxes",
+      "npc": "Noor the Bookseller",
+      "story": "A paper lantern glows beneath the bridge even though no candle or battery can be found inside it. Noor thinks someone has hidden electrical wires among the flower boxes. The lantern becomes brighter whenever a sightseeing boat approaches and fades after the boat passes. Jill checks the paper for reflective material. Marta watches where the boat’s front lamp points as it turns. The detectives test a simple optical explanation before asking anyone to remove the lantern.",
+      "clues": {
+        "jill": "The inner paper is coated with tiny reflective squares that shine only from certain angles.",
+        "marta": "Each boat lamp sweeps across the lantern at the exact moment it appears to glow."
+      },
+      "questions": [
+        {
+          "prompt": "What makes the lantern appear to glow?",
+          "options": ["A hidden candle that never produces heat.", "Light from the boats reflecting off its inner surface.", "The flowers generating electricity.", "The paper changing the time."],
+          "answer": 1,
+          "why": "The reflective coating and matching timing support reflected boat light.",
+          "zh": "反光塗層加上與船燈一致的時間，支持光線反射的解釋。"
+        },
+        {
+          "prompt": "Which sentence describes an appearance without claiming certainty?",
+          "options": ["The lantern seems to glow by itself.", "The lantern seems glowing itself certainly.", "The lantern seem to glowed.", "The lantern is seem by itself."],
+          "answer": 0,
+          "why": "Seems to + base verb describes how something appears while leaving room for another explanation.",
+          "zh": "seems to＋原形動詞描述表面現象，同時保留其他解釋的可能。"
+        }
+      ],
+      "order": {
+        "chunks": ["because it reflects", "The lantern seems to shine", "the boats’ lights."],
+        "solution": [1, 0, 2],
+        "why": "State the appearance first, then give the evidence-based cause with because.",
+        "zh": "先說明表面現象，再用 because 接有證據支持的原因。",
+        "sentence": "The lantern seems to shine because it reflects the boats’ lights."
+      },
+      "language": {
+        "phrase": "give the impression",
+        "meaning": "給人某種印象",
+        "example": "The reflective paper gives the impression that the lantern is lit."
+      },
+      "writing": {
+        "prompt": "Explain the illusion using timing and material evidence.",
+        "starter": "The lantern seems to ..., but actually ... because ...",
+        "stretch": "Describe a simple test that could distinguish reflection from an internal light source.",
+        "model": "The lantern seems to shine by itself, but it actually reflects the boat lamps because its inner paper contains reflective squares."
+      },
+      "reveal": "The lantern was part of a student art project about borrowed light. It contained no flame, battery or unsafe wiring."
+    },
+    {
+      "id": "canal-2026-11-29",
+      "date": "2026-11-29",
+      "title": "The Envelope Beneath the Bridge",
+      "place": "North Bridge Arch",
+      "npc": "Iris the Librarian",
+      "story": "Iris finds a sealed envelope wedged beneath the bridge railing. It says “Open after the bells,” but no recipient is named. She worries that an important message has been hidden and forgotten. Jill notices a line of small numbers on the back. Marta sees families following a printed canal trail and counting decorations along the route. The detectives consider whether opening the envelope would spoil an organised activity, so they search for a matching instruction before breaking the seal.",
+      "clues": {
+        "jill": "The numbers match the bridge’s position as stop seven on the winter trail map.",
+        "marta": "The trail sheet tells players to collect the envelope at stop seven after hearing the clock bells."
+      },
+      "questions": [
+        {
+          "prompt": "What should Iris do with the envelope?",
+          "options": ["Open it immediately because it has no name.", "Throw it into the canal.", "Leave it for the trail players and alert the organiser.", "Assume it contains private medical information."],
+          "answer": 2,
+          "why": "Both clues identify the envelope as a planned game item with a specific collection instruction.",
+          "zh": "兩項線索都把信封指向有明確領取規則的活動道具。"
+        },
+        {
+          "prompt": "Which sentence describes a different past outcome correctly?",
+          "options": ["If we opened it, we will have spoiled the game.", "If we had opened it, we would have spoiled the game.", "If we have opened it, we spoiled tomorrow.", "If had open it, would spoiled."],
+          "answer": 1,
+          "why": "If + past perfect and would have + past participle describe an unreal past result.",
+          "zh": "if＋過去完成式與 would have＋過去分詞，用來描述沒有發生的過去結果。"
+        }
+      ],
+      "order": {
+        "chunks": ["we would have spoiled", "If we had opened the envelope,", "the trail’s final surprise."],
+        "solution": [1, 0, 2],
+        "why": "Use past perfect in the if-clause and would have + past participle for the unreal result.",
+        "zh": "if 子句用過去完成式，沒有發生的結果用 would have＋過去分詞。",
+        "sentence": "If we had opened the envelope, we would have spoiled the trail’s final surprise."
+      },
+      "language": {
+        "phrase": "hold off on",
+        "meaning": "暫緩做某事",
+        "example": "We should hold off on opening it until we check the trail instructions."
+      },
+      "writing": {
+        "prompt": "Explain why waiting was the better decision and mention the outcome that was avoided.",
+        "starter": "We held off on ... because ... . If we had ..., we would have ...",
+        "stretch": "Discuss when curiosity is a weak reason for taking an irreversible action.",
+        "model": "We held off on opening the envelope because the numbers matched the trail map. If we had opened it, we would have ruined the final clue."
+      },
+      "reveal": "After the bells, a family reached stop seven and opened the envelope. It contained the final riddle leading them to a lantern display."
     }
   ]
 }
