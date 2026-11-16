@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Dobranocka</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -445,6 +445,23 @@ ol.depth li b{font-size:19px}
 .lt-more{align-self:flex-start;margin:10px 0 0 12px}
 .arch-head{margin-top:6px;padding-top:8px;border-top:1px dashed rgba(29,32,51,.18)}
 .thread.archived{opacity:.82}
+.xm-note{background:#fff4e6;border:1px solid rgba(201,119,46,.4);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.xm-note p{margin:0}
+.xm-ok{font-size:17px;font-weight:700;color:#8a4f1f}
+/* phones: keep everything above the system navigation bar (Android edge-to-edge, iPhone home bar) */
+.hud{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.sheet{padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (max-width:760px){
+  .sheet{height:86%;max-height:calc(100% - 10px)}
+  @supports (height:100dvh){.sheet{height:86dvh;max-height:calc(100dvh - 10px - env(safe-area-inset-top,0px))}}
+  .sheet-body{padding-bottom:44px;scroll-padding-bottom:24px}
+  .hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+}
+.toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+.overlay{padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+@supports (height:100dvh){.postcard{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
+.sheet-body textarea,.sheet-body input{scroll-margin-bottom:90px}
+@media (max-width:520px){.hud-r{flex-wrap:wrap;row-gap:6px;min-width:0}.hud{gap:8px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -454,6 +471,7 @@ ol.depth li b{font-size:19px}
 <header class="hud">
   <div class="brand"><span class="word">Dobranocka</span><span class="clocks" id="clocks"></span></div>
   <div class="hud-r">
+    <button class="pill" id="xmasPill" type="button" hidden><span aria-hidden="true">📮</span><span class="lw"> Christmas cards</span></button>
     <button class="pill" id="nyPill" type="button" hidden><span aria-hidden="true">🎆</span><span class="lw"> New Year</span></button>
     <button class="pill" id="musicPill" type="button" hidden></button>
     <button class="pill" id="todayPill" type="button" hidden></button>
@@ -609,7 +627,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch','xcard'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -794,15 +812,21 @@ const REFL = [];
 const STARS = Array.from({length:150}, (_, i) => ({x:hash(i), y:hash(i + 500) * 0.95, r:hash(i + 900) < .85 ? 1.2 : 2, a:.35 + hash(i + 1300) * .55, sp:.6 + hash(i + 1700) * 1.8, ph:hash(i + 2100) * 6}));
 let flashT = -10, shootT = -10;
 
+let safeProbe = null;
+function safeBottom(){
+  if (!safeProbe){ safeProbe = document.createElement('div'); safeProbe.setAttribute('aria-hidden', 'true'); safeProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(safeProbe); }
+  return Math.min(80, safeProbe.offsetHeight || 0);
+}
 function resize(){
   dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   VW = window.innerWidth; VH = window.innerHeight;
+  const sb = safeBottom();
   cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
   cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
-  let s = Math.min((VH - 40) / H, VW / 560);
+  let s = Math.min((VH - 40 - sb) / H, VW / 560);
   s = clamp(s, 0.45, 1.9);
   view.scale = s; view.visW = VW / s;
-  view.oy = Math.max(0, VH - 42 - H * s);
+  view.oy = Math.max(0, VH - 42 - sb - H * s);
   staticDirty = true;
 }
 function bump(x){ return (x > 870 && x < 1210) ? 34 * Math.sin(Math.PI * (x - 870) / 340) : 0; }
@@ -1649,6 +1673,7 @@ function updateHUD(){
   $('#lanternPill').setAttribute('aria-label', `${n} lanterns lit. Go to the bridge.`);
   const tp = $('#todayPill'); if (ME){ const td = todayOf(ME), pr = td && todayPreset(td.key); tp.hidden = false; tp.innerHTML = pr ? `<span aria-hidden="true">${pr[1]}</span><span class="lw"> ${esc(pr[2])}</span>` : `<span aria-hidden="true">☀︎</span><span class="lw"> Set today</span>`; tp.setAttribute('aria-label', pr ? `Today: ${pr[2]}. Change it.` : 'Share what kind of day you are having'); } else tp.hidden = true;
   $('#nyPill').hidden = !(ME && nyNow().season);
+  $('#xmasPill').hidden = !(ME && xmasSeason(ME));
   const mp = $('#musicPill'); if (ME && spConnected()){ mp.hidden = false; mp.innerHTML = UI.music ? `<span aria-hidden="true">⏸</span><span class="lw"> Street music</span>` : `<span aria-hidden="true">🎵</span><span class="lw"> Street music</span>`; mp.setAttribute('aria-label', UI.music ? 'Pause the street music' : 'Play our playlist on your Spotify'); mp.setAttribute('aria-pressed', String(!!UI.music)); } else mp.hidden = true;
   $('#mePill').innerHTML = ME ? `<span class="dot" style="background:${P[ME].color}"></span>${esc(P[ME].name)}` : 'How it works';
   const bn = $('#banner');
@@ -1689,6 +1714,7 @@ $('#musicPill').addEventListener('click', async () => {
   finally { musicBusy = false; updateHUD(); }
 });
 $('#nyPill').addEventListener('click', () => { if (ME) openPlace('newyear'); });
+$('#xmasPill').addEventListener('click', () => { if (ME) openPlace('xmas'); });
 $('#todayPill').addEventListener('click', () => { if (!ME) return; openPlace(ME + 'Home'); setTimeout(() => { const b = $('#sheetBody'); if (b) b.scrollTop = 0; const f = document.querySelector('[data-act="today-pick"]'); if (f) f.focus({preventScroll:true}); }, 60); });
 $('#mePill').addEventListener('click', () => { if (ME) openPlace('about'); });
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -1707,6 +1733,7 @@ const HEAD = {
   friday: () => ({k:'Every weekend', t:'Friday Fighting', s:'The work week is done. Close it, then cheer each other on.'}),
   jillHome: () => homeHead('jill'), martaHome: () => homeHead('marta'),
   about:  () => ({k:'Dobranocka', t:'How this street works', s:'A little goodnight street for two people, 7 hours apart.'}),
+  xmas: () => ({k:'Christmas', t:'Christmas cards by post', s:'A real card, in a real mailbox, 9,000 km away.'}),
   newyear: () => ({k:'New Year', t:`Two midnights · ${nyNow().Y}`, s:'Taiwan gets there first. The Netherlands a few hours later.'}),
   wardrobe: () => ({k:'Wardrobe', t:'Get dressed', s:`Pick what your character wears. ${nameOf(OTHER)} sees it on the street.`})
 };
@@ -1731,7 +1758,7 @@ function openPlace(id){
 function closeSheet(){ if (UI.fri) UI.fri.celebrate = null; UI.place = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); updateBar(); }
 $('#sheetClose').addEventListener('click', closeSheet);
 
-const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, newyear:renderNewYear, wardrobe:renderWardrobe, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
+const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, xmas:renderXmas, newyear:renderNewYear, wardrobe:renderWardrobe, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
 function renderSheet(fresh){
   const body = $('#sheetBody'); if (!UI.place) return;
   const h = HEAD[UI.place](); $('#sheetTitle').textContent = h.t; $('#sheetKicker').textContent = h.k; $('#sheetSub').textContent = h.s;
@@ -2522,7 +2549,7 @@ function renderHome(owner){
     const s = SIGNS[sign];
     h += `<div class="sec"><div class="signbig"><p class="kicker">On the door</p><p class="n">${esc(s.label)}</p><p class="small">${esc(s.meaning)}</p></div></div>`;
     const any = SLOTS.some(x => slots[x.k]);
-    h += `<div class="sec"><h3>${esc(nameOf(owner))}'s window</h3>${feedHTML(owner, false)}</div>`;
+    h += `<div class="sec"><h3>Today in ${esc(nameOf(owner))}'s window</h3>${feedHTML(owner, false)}</div>`;
     h += composer();
   }
   return h;
@@ -2841,6 +2868,7 @@ function renderAbout(){
     <li>The bench is private. Write down a worry there before you send anything.</li>
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
+    <li>Christmas cards: Dec 10–25, tap 📮 at the top. Mark when you post a card and when one arrives.</li>
     <li>New Year: from Dec 26, tap 🎆 at the top. Two midnights, fireworks, and a sealed message.</li>
     <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
     <li>Spotify (optional): search songs, play them on your own Spotify, keep one playlist together, and tap 🎵 at the top for street music.</li>
@@ -3022,6 +3050,37 @@ setInterval(() => {
   document.querySelectorAll('#sheetBody [data-ny-to]').forEach(el => { const d = +el.dataset.nyTo - now(); if (d <= 0) cross = true; else el.textContent = cdText(d); });
   if (cross && !sheetBusy()) renderSheet();
 }, 1000);
+/* ================= Christmas cards by post (Dec 10–15 is a good week to send) ================= */
+function xmasDay(p){ const x = tzParts(now(), P[p || ME].tz); return {y:x.y, m:x.m, d:x.d, year:x.m === 1 ? x.y - 1 : x.y}; }
+const xmasPostWeek = p => { const x = xmasDay(p); return x.m === 12 && x.d >= 10 && x.d <= 15; };
+const xmasSeason = p => { const x = xmasDay(p); return x.m === 12 && x.d >= 10 && x.d <= 25; };
+const xcId = (year, from) => `${year}_${from}`;
+function xcard(year, from){ const c = S.xcard && S.xcard[xcId(year, from)]; return c && c.postedAt ? c : null; }
+const xmDayFmt = (ms, tz) => new Intl.DateTimeFormat('en-GB', {timeZone:tz, day:'numeric', month:'short'}).format(ms);
+function renderXmas(){
+  const year = xmasDay(ME).year, my = P[ME].tz, on = esc(nameOf(OTHER)), mine = xcard(year, ME), theirs = xcard(year, OTHER);
+  let h = `<div class="sec"><div class="xm-note"><p><b>📮 A good week to post: Dec 10–15.</b></p><p class="small">Mail between the Netherlands and Taiwan takes about 7–10 days, sometimes longer in December. A card posted this week should arrive before Christmas.</p></div>
+    <p class="small muted">Only if you'd like to. Write the country in capitals on the last line of the address: <b>TAIWAN</b> or <b>THE NETHERLANDS</b>.</p></div>`;
+  h += `<div class="sec"><h3>Your card to ${on}</h3>`;
+  if (!mine) h += `<p class="small muted">When you have posted it, tap the button. ${on} then sees that a card is on its way.</p><div class="row"><button class="btn small" type="button" data-act="xc-post">✉ I posted my card</button></div>`;
+  else if (mine.arrivedAt) h += `<p class="xm-ok">💌 It arrived! ${on} got it on ${esc(xmDayFmt(mine.arrivedAt, my))}.</p>`;
+  else h += `<p class="small">✉ Posted on ${esc(xmDayFmt(mine.postedAt, my))}. It usually arrives around ${esc(xmDayFmt(mine.postedAt + 7 * D1, my))}–${esc(xmDayFmt(mine.postedAt + 10 * D1, my))}.</p><div class="row"><button class="link" type="button" data-act="xc-unpost">I tapped this by mistake</button></div>`;
+  h += `</div>`;
+  if (theirs) h += `<div class="sec"><h3>${on}'s card to you</h3>${theirs.arrivedAt
+      ? `<p class="xm-ok">💌 It arrived on ${esc(xmDayFmt(theirs.arrivedAt, my))}.</p><div class="row"><button class="link" type="button" data-act="xc-notyet">Not yet, I tapped this by mistake</button></div>`
+      : `<p class="small">✉ ${on} posted a card to you on ${esc(xmDayFmt(theirs.postedAt, my))}. Look in your mailbox around ${esc(xmDayFmt(theirs.postedAt + 7 * D1, my))}–${esc(xmDayFmt(theirs.postedAt + 10 * D1, my))}.</p><div class="row"><button class="btn small" type="button" data-act="xc-arrived">💌 It arrived!</button></div>`}</div>`;
+  return h;
+}
+ACT['xc-post'] = () => { const year = xmasDay(ME).year; put('xcard', xcId(year, ME), {from:ME, to:OTHER, year, postedAt:now(), at:now()}).then(ok => { if (ok){ toast(`✉ Noted. ${nameOf(OTHER)} sees that a card is on its way.`); renderSheet(); } }); };
+ACT['xc-unpost'] = () => { removeDoc('xcard', xcId(xmasDay(ME).year, ME)).then(ok => { if (ok) renderSheet(); }); };
+ACT['xc-arrived'] = () => { const year = xmasDay(ME).year, c = xcard(year, OTHER); if (!c) return; put('xcard', xcId(year, OTHER), Object.assign({}, c, {arrivedAt:now(), at:now()})).then(ok => { if (ok){ toast('💌 Yay! ' + nameOf(OTHER) + ' will see that it arrived.'); renderSheet(); } }); };
+ACT['xc-notyet'] = () => { const year = xmasDay(ME).year, c = xcard(year, OTHER); if (!c) return; const n = Object.assign({}, c); delete n.arrivedAt; put('xcard', xcId(year, OTHER), Object.assign(n, {at:now()})).then(ok => { if (ok) renderSheet(); }); };
+function xmasRemindItem(){
+  if (!ME || quietMode() || !xmasPostWeek(ME) || xcard(xmasDay(ME).year, ME)) return null;
+  const key = `dobra-xmas-${Store.room || 'demo'}-${ME}`, today = localDate(ME);
+  try { if (localStorage.getItem(key) === today) return null; localStorage.setItem(key, today); } catch(e){}
+  return {text:`📮 Christmas card week (Dec 10–15). Post to ${P[OTHER].place === 'Taiwan' ? 'Taiwan' : 'the Netherlands'} takes about 7–10 days, so a card posted now arrives before Christmas. Only if you'd like to.`, place:'xmas'};
+}
 /* ---------- wardrobe sheet ---------- */
 function wardPreview(){
   const c = document.createElement('canvas'); c.width = 320; c.height = 380; c.className = 'ward-mirror'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Your character in these clothes');
@@ -3135,6 +3194,7 @@ function afterIdentify(){
     const since = lastSeen();
     SINCE0 = since; updateBar();
     const items = since ? sinceItems(since) : [];
+    const xr = xmasRemindItem(); if (xr) items.push(xr);
     if (items.length && !quietMode() && $('#overlay').hidden) showPostcard(items, since); else markSeen();
   };
   tryPost();
@@ -3169,6 +3229,7 @@ function sinceItems(since){
   const gotCheer = Object.values(S.cheers).filter(c => c.to === ME && c.from === o && c.at > since).sort((a, b) => b.at - a.at)[0];
   if (gotCheer) items.push({text:`${on} sent you a Friday cheer ${stickerOf(gotCheer.sticker)[1]}`, place:'friday'});
   { const I = nyNow(), tm = nyMsg(I.Y, o); if (tm){ if (now() >= I.mid[ME] && I.mid[ME] > since) items.push({text:`Your New Year message from ${on} is open 🎆`, place:'newyear'}); else if (now() < I.mid[ME] && tm.at > since) items.push({text:`${on} left you a New Year message ✉ It opens at your midnight.`, place:'newyear'}); } }
+  { const xy = xmasDay(ME).year, tc = xcard(xy, o), mc = xcard(xy, ME); if (tc && tc.postedAt > since && !tc.arrivedAt) items.push({text:`✉ ${on} posted a Christmas card to you!`, place:'xmas'}); if (mc && mc.arrivedAt && mc.arrivedAt > since) items.push({text:`💌 Your Christmas card arrived at ${on}'s.`, place:'xmas'}); }
   const fit = S.outfits[o]; if (fit && fit.at > since) items.push({text:`${on} has new clothes on the street 👕`, place:o + 'Home'});
   const nc = Object.values(S.cards).filter(c => c.by === o && c.at > since).length;
   if (nc) items.push({text:`${on} wrote ${nc > 1 ? nc + ' new cards' : 'a new card'}.`, place:'books'});
@@ -3176,7 +3237,7 @@ function sinceItems(since){
 }
 function showPostcard(items, since){
   const ov = $('#overlay'), tz = P[ME].tz;
-  ov.innerHTML = `<div class="postcard" role="dialog" aria-labelledby="pcTitle"><div class="stamp" aria-hidden="true" style="font-size:11px">☾<br>Dobra-<br>nocka</div><h2 id="pcTitle">While you were away</h2><p class="pm">Since ${esc(fmtDT(since, tz))} · it's ${esc(fmtT(now(), P[OTHER].tz))} for ${esc(nameOf(OTHER))} now</p>
+  ov.innerHTML = `<div class="postcard" role="dialog" aria-labelledby="pcTitle"><div class="stamp" aria-hidden="true" style="font-size:11px">☾<br>Dobra-<br>nocka</div><h2 id="pcTitle">${since ? 'While you were away' : 'A little note'}</h2><p class="pm">${since ? 'Since ' + esc(fmtDT(since, tz)) + ' · it' : 'It'}'s ${esc(fmtT(now(), P[OTHER].tz))} for ${esc(nameOf(OTHER))} now</p>
     <ul class="pc-list">${items.map(i => `<li><span>${esc(i.text)}</span><button class="btn ghost small" type="button" data-go="${i.place}">Go</button></li>`).join('')}</ul>
     <div class="row"><button class="btn" type="button" id="pcClose">Go to the street</button></div></div>`;
   ov.hidden = false;
