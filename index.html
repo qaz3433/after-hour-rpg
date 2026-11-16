@@ -510,6 +510,8 @@ ol.depth li b{font-size:19px}
 .k-sum{font-size:16px;line-height:1.5}
 .k-sum.zh{color:#3d4257}
 .k-study-wait{background:#f6f3ff;border-radius:12px;padding:10px 12px;margin:0}
+.k-study-err{background:#fff4e5;border-left:3px solid #d08a2c;border-radius:10px;padding:9px 12px;margin:0;line-height:1.45}
+.k-study-err code{background:#fbe6c8;border-radius:5px;padding:0 4px;font-size:.95em;word-break:break-all}
 .k-items{display:flex;flex-direction:column;gap:8px}
 .k-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
 .k-item p{margin:0}
@@ -3162,7 +3164,7 @@ function xmasRemindItem(){
 /* ================= Kiosk: share news, ideas, books, games… and learn words together ================= */
 const KKINDS = [['news','📰','News'],['idea','💭','Idea'],['book','📚','Book'],['game','🎮','Game'],['show','🎬','Film or show'],['pod','🎧','Podcast'],['other','✨','Other']];
 const kKind = k => KKINDS.find(x => x[0] === k) || KKINDS[6];
-UI.kiosk = {tab:'rack', filter:'all', form:false, kind:'news', book:null, bq:{items:[], busy:false, err:''}, swap:false, more:false, replyTo:null, tipFor:null, delAsk:null, review:null, addWord:false, studyBusy:null, studyNeed:null, studyOpen:{}, studyZh:{}};
+UI.kiosk = {tab:'rack', filter:'all', form:false, kind:'news', book:null, bq:{items:[], busy:false, err:''}, swap:false, more:false, replyTo:null, tipFor:null, delAsk:null, review:null, addWord:false, studyBusy:null, studyNeed:null, studyErr:null, studyOpen:{}, studyZh:{}};
 /* --- media: YouTube in the floating player (same place as the Spotify mini player) --- */
 const YT_RE = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i;
 const ytOf = u => { const m = YT_RE.exec(String(u || '')); return m ? m[1] : null; };
@@ -3307,7 +3309,8 @@ function studyHTML(s){
     if (Store.mode !== 'sup') return '';
     if (K.studyBusy === s._id) return `<p class="k-study-wait">✨ Reading the video… this takes about 10–30 seconds.</p>`;
     if (K.studyNeed === s._id) return `<div class="reply-box"><p class="small">YouTube did not share the subtitles for this video. You can paste them instead: open the video on YouTube, tap “…more” under it, then “Show transcript”. Select all, copy, and paste here.</p>${field('k-tr', 'Subtitles (transcript)', `<textarea id="k-tr" rows="5" maxlength="60000"></textarea>`)}<div class="row"><button class="btn small" type="button" data-act="k-study" data-id="${sid}">✨ Study it</button><button class="link" type="button" data-act="k-study-cancel">Cancel</button></div></div>`;
-    return `<button class="btn ghost small" type="button" data-act="k-study" data-id="${sid}">✨ Study this video: summary + words</button>`;
+    const er = K.studyErr && K.studyErr.sid === s._id ? `<p class="small k-study-err" role="status">⚠️ ${K.studyErr.html}</p>` : '';
+    return er + `<button class="btn ghost small" type="button" data-act="k-study" data-id="${sid}">✨ ${er ? 'Try again' : 'Study this video: summary + words'}</button>` + (er && K.studyErr.paste ? ` <button class="link small" type="button" data-act="k-study-paste" data-id="${sid}">Paste the subtitles instead</button>` : '');
   }
   if (!K.studyOpen[s._id]) return `<button class="btn ghost small" type="button" data-act="k-study-toggle" data-id="${sid}">📝 Study notes · ${st.items.length} words and phrases</button>`;
   const zh = K.studyZh[s._id];
@@ -3334,7 +3337,7 @@ ACT['k-study'] = async b => {
   const sid = b.dataset.id, K = UI.kiosk; if (K.studyBusy || !Store.cfg) return;
   const tr = K.studyNeed === sid ? val('k-tr').trim() : '';
   if (K.studyNeed === sid && tr.length < 200) return toast('Paste the whole transcript first.');
-  K.studyBusy = sid; renderSheet();
+  K.studyBusy = sid; K.studyErr = null; renderSheet();
   try {
     const r = await fetch(`${Store.cfg.u.replace(/\/$/, '')}/functions/v1/kiosk-study`, {method:'POST', headers:{'Content-Type':'application/json', apikey:Store.cfg.k, Authorization:'Bearer ' + Store.cfg.k}, body:JSON.stringify(tr ? {room:Store.room, sid, transcript:tr} : {room:Store.room, sid})});
     const j = await r.json().catch(() => ({}));
@@ -3345,9 +3348,19 @@ ACT['k-study'] = async b => {
       await put('kstudy', sid, {sid, at:Number(res.at) || now(), src:clean(res.src, 10), model:clean(res.model, 40), sum_en:clean(res.sum_en, 900), sum_zh:clean(res.sum_zh, 600), items:(Array.isArray(res.items) ? res.items : []).slice(0, 14).map(x => ({t:clean(x.t, 60), k:x.k === 'phrase' ? 'phrase' : 'word', zh:clean(x.zh, 80), en:clean(x.en, 160), ex:clean(x.ex, 220)})).filter(x => x.t)});
       toast('✨ Study notes are ready.');
     } else toast(studyErr(r.status, j));
-  } catch(e){ toast('The study helper did not answer. Is it set up on Supabase, with “Verify JWT” turned off?'); }
+  } catch(e){ K.studyErr = await studyDiagnose(sid); toast('The study helper did not answer. See the note on the card.'); }
   finally { K.studyBusy = null; renderSheet(); }
 };
+/* When the call fails before any answer, find out why and say it plainly on the card. */
+async function studyDiagnose(sid){
+  const base = Store.cfg.u.replace(/\/$/, ''), ref = esc((base.match(/^https:\/\/([^.\/]+)/) || [])[1] || base);
+  if (navigator.onLine === false) return {sid, html:'You seem to be offline. Connect to the internet and try again.'};
+  let st = 0; try { st = (await fetch(base + '/functions/v1/kiosk-study')).status; } catch(e){}
+  if (st === 405) return {sid, paste:true, html:`The study helper in project <code>${ref}</code> is there, but it stopped while working on this video. Try again in a minute, or paste the subtitles yourself.`};
+  if (st === 401) return {sid, html:`The study helper in project <code>${ref}</code> still has “Verify JWT” turned on. In Supabase: Edge Functions → kiosk-study → Details → turn off “Verify JWT”, then save.`};
+  return {sid, html:`This game is connected to Supabase project <code>${ref}</code>, and the study helper was not found there. Open <b>that</b> project in Supabase and add the kiosk-study function (Edge Functions), with “Verify JWT” off, plus the ANTHROPIC_API_KEY secret.`};
+}
+ACT['k-study-paste'] = b => { const K = UI.kiosk; K.studyErr = null; K.studyNeed = b.dataset.id; renderSheet(); };
 ACT['k-study-cancel'] = () => { UI.kiosk.studyNeed = null; clearDR('k-tr'); renderSheet(); };
 ACT['k-study-toggle'] = b => { const K = UI.kiosk; K.studyOpen[b.dataset.id] = !K.studyOpen[b.dataset.id]; renderSheet(); };
 ACT['k-study-zh'] = b => { const K = UI.kiosk; K.studyZh[b.dataset.id] = !K.studyZh[b.dataset.id]; renderSheet(); };
