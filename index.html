@@ -508,7 +508,8 @@ ol.depth li b{font-size:19px}
 .k-study{border:1px solid rgba(110,90,180,.35);background:#f6f3ff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .k-study p{margin:0}
 .k-sum{font-size:16px;line-height:1.5}
-.k-sum.zh{color:#3d4257}
+.k-sum.zh,.k-sum.pl{color:#3d4257}
+.k-pl{margin-top:2px}.k-pl .tag{font-size:10px;padding:1px 6px;margin-right:2px}
 .k-study-wait{background:#f6f3ff;border-radius:12px;padding:10px 12px;margin:0}
 .k-study-err{background:#fff4e5;border-left:3px solid #d08a2c;border-radius:10px;padding:9px 12px;margin:0;line-height:1.45}
 .k-study-err code{background:#fbe6c8;border-radius:5px;padding:0 4px;font-size:.95em;word-break:break-all}
@@ -3164,7 +3165,7 @@ function xmasRemindItem(){
 /* ================= Kiosk: share news, ideas, books, games… and learn words together ================= */
 const KKINDS = [['news','📰','News'],['idea','💭','Idea'],['book','📚','Book'],['game','🎮','Game'],['show','🎬','Film or show'],['pod','🎧','Podcast'],['other','✨','Other']];
 const kKind = k => KKINDS.find(x => x[0] === k) || KKINDS[6];
-UI.kiosk = {tab:'rack', filter:'all', form:false, kind:'news', book:null, bq:{items:[], busy:false, err:''}, swap:false, more:false, replyTo:null, tipFor:null, delAsk:null, review:null, addWord:false, studyBusy:null, studyNeed:null, studyErr:null, studyOpen:{}, studyZh:{}};
+UI.kiosk = {tab:'rack', filter:'all', form:false, kind:'news', book:null, bq:{items:[], busy:false, err:''}, swap:false, more:false, replyTo:null, tipFor:null, delAsk:null, review:null, addWord:false, studyBusy:null, studyNeed:null, studyErr:null, studyOpen:{}, studyZh:{}, studyPl:{}};
 /* --- media: YouTube in the floating player (same place as the Spotify mini player) --- */
 const YT_RE = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i;
 const ytOf = u => { const m = YT_RE.exec(String(u || '')); return m ? m[1] : null; };
@@ -3190,16 +3191,16 @@ function mediaHTML(s){
   return `<a class="k-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🔗</span><span><b>${esc(hostOf(link) || 'Open the link')}</b><small>Opens in a new tab</small></span></a>`;
 }
 /* --- speak a word aloud (built into the browser) --- */
-function sayIt(text){
+function sayIt(text, lang){
   try {
     if (!window.speechSynthesis) return toast('This browser cannot read aloud.');
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text).slice(0, 200));
-    u.lang = /[㐀-鿿]/.test(text) ? 'zh-TW' : 'en-GB'; u.rate = .9;
+    const u = new SpeechSynthesisUtterance(String(text).slice(0, 1000));
+    u.lang = lang || (/[㐀-鿿]/.test(text) ? 'zh-TW' : 'en-GB'); u.rate = .9;
     speechSynthesis.speak(u);
   } catch(e){}
 }
-ACT['say'] = b => sayIt(b.dataset.v);
+ACT['say'] = b => sayIt(b.dataset.v, b.dataset.lang);
 /* --- word diff for English suggestions --- */
 function wordDiff(a, b){
   const A = String(a).split(/(\s+)/).filter(x => x !== ''), B = String(b).split(/(\s+)/).filter(x => x !== '');
@@ -3305,23 +3306,25 @@ const inMyJar = t => myWords().some(w => w.w.toLowerCase() === String(t).toLower
 function studyHTML(s){
   if (!ytOf(s.link)) return '';
   const st = kStudy(s._id), K = UI.kiosk, sid = esc(s._id);
-  if (!st){
+  if (K.studyBusy === s._id) return `<p class="k-study-wait">✨ Reading the video… this takes about 10–30 seconds.</p>`;
+  if (!st || K.studyNeed === s._id){
     if (Store.mode !== 'sup') return '';
-    if (K.studyBusy === s._id) return `<p class="k-study-wait">✨ Reading the video… this takes about 10–30 seconds.</p>`;
     if (K.studyNeed === s._id) return `<div class="reply-box"><p class="small">YouTube did not share the subtitles for this video. You can paste them instead: open the video on YouTube, tap “…more” under it, then “Show transcript”. Select all, copy, and paste here.</p>${field('k-tr', 'Subtitles (transcript)', `<textarea id="k-tr" rows="5" maxlength="60000"></textarea>`)}<div class="row"><button class="btn small" type="button" data-act="k-study" data-id="${sid}">✨ Study it</button><button class="link" type="button" data-act="k-study-cancel">Cancel</button></div></div>`;
     const er = K.studyErr && K.studyErr.sid === s._id ? `<p class="small k-study-err" role="status">⚠️ ${K.studyErr.html}</p>` : '';
     return er + `<button class="btn ghost small" type="button" data-act="k-study" data-id="${sid}">✨ ${er ? 'Try again' : 'Study this video: summary + words'}</button>` + (er && K.studyErr.paste ? ` <button class="link small" type="button" data-act="k-study-paste" data-id="${sid}">Paste the subtitles instead</button>` : '');
   }
   if (!K.studyOpen[s._id]) return `<button class="btn ghost small" type="button" data-act="k-study-toggle" data-id="${sid}">📝 Study notes · ${st.items.length} words and phrases</button>`;
-  const zh = K.studyZh[s._id];
-  return `<div class="k-study"><div class="row between"><p class="kicker">📝 Study notes</p><button class="link small" type="button" data-act="k-study-toggle" data-id="${sid}">Hide</button></div>
+  const zh = K.studyZh[s._id], pl = K.studyPl[s._id] && st.sum_pl;
+  const er = K.studyErr && K.studyErr.sid === s._id ? `<p class="small k-study-err" role="status">⚠️ ${K.studyErr.html}</p>` : '';
+  return er + `<div class="k-study"><div class="row between"><p class="kicker">📝 Study notes</p><button class="link small" type="button" data-act="k-study-toggle" data-id="${sid}">Hide</button></div>
     <p class="k-sum">${esc(st.sum_en)}</p>
-    <div class="row"><button class="link small" type="button" data-act="say" data-v="${esc(st.sum_en)}">🔊 Listen</button><button class="link small" type="button" data-act="k-study-zh" data-id="${sid}">${zh ? '隱藏中文' : '中文'}</button></div>
+    <div class="row"><button class="link small" type="button" data-act="say" data-v="${esc(st.sum_en)}">🔊 Listen</button><button class="link small" type="button" data-act="k-study-zh" data-id="${sid}" aria-pressed="${!!zh}">${zh ? '隱藏中文' : '中文'}</button>${st.sum_pl ? `<button class="link small" type="button" data-act="k-study-pl" data-id="${sid}" aria-pressed="${!!pl}">${pl ? 'Ukryj polski' : 'Polski'}</button>` : (Store.mode === 'sup' ? `<button class="link small" type="button" data-act="k-study" data-id="${sid}">+ Polski (make the notes again)</button>` : '')}</div>
     ${zh ? `<p class="k-sum zh">${esc(st.sum_zh)}</p>` : ''}
+    ${pl ? `<p class="k-sum pl" lang="pl">${esc(st.sum_pl)} <button class="link small" type="button" data-act="say" data-lang="pl-PL" data-v="${esc(st.sum_pl)}" aria-label="Listen in Polish">🔊</button></p>` : ''}
     <p class="lbl" style="margin-top:6px">Words and phrases to learn</p>
     <div class="k-items">${st.items.map(it => { const has = inMyJar(it.t); return `<div class="k-item"><div class="k-item-top"><b>${esc(it.t)}</b>${it.k === 'phrase' ? '<span class="tag">phrase</span>' : ''}<button class="link small" type="button" data-act="say" data-v="${esc(it.t)}" aria-label="Say ${esc(it.t)}">🔊</button>
       ${has ? `<span class="small k-in">✓ In my jar</span>` : `<button class="btn ghost small k-add" type="button" data-act="k-item-add" data-id="${sid}" data-t="${esc(it.t)}">+ My jar</button>`}</div>
-      <p class="small">${esc(it.zh)}${it.zh && it.en ? ' · ' : ''}<span class="muted">${esc(it.en)}</span></p>${it.ex ? `<p class="small k-ex">“${esc(it.ex)}”</p>` : ''}</div>`; }).join('')}</div>
+      <p class="small">${esc(it.zh)}${it.zh && it.en ? ' · ' : ''}<span class="muted">${esc(it.en)}</span></p>${it.pl ? `<p class="small k-pl" lang="pl"><span class="tag">PL</span> ${esc(it.pl)} <button class="link small" type="button" data-act="say" data-lang="pl-PL" data-v="${esc(it.pl)}" aria-label="Say ${esc(it.pl)} in Polish">🔊</button></p>` : ''}${it.ex ? `<p class="small k-ex">“${esc(it.ex)}”</p>` : ''}</div>`; }).join('')}</div>
     <p class="small muted">Made by AI from the video's subtitles. It can be wrong sometimes. Each of you picks your own words; your jar is only yours.</p></div>`;
 }
 function studyErr(status, j){
@@ -3345,7 +3348,7 @@ ACT['k-study'] = async b => {
     else if (r.ok && j.ok && j.result){
       K.studyNeed = null; clearDR('k-tr'); K.studyOpen[sid] = true;
       const res = j.result, clean = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
-      await put('kstudy', sid, {sid, at:Number(res.at) || now(), src:clean(res.src, 10), model:clean(res.model, 40), sum_en:clean(res.sum_en, 900), sum_zh:clean(res.sum_zh, 600), items:(Array.isArray(res.items) ? res.items : []).slice(0, 14).map(x => ({t:clean(x.t, 60), k:x.k === 'phrase' ? 'phrase' : 'word', zh:clean(x.zh, 80), en:clean(x.en, 160), ex:clean(x.ex, 220)})).filter(x => x.t)});
+      await put('kstudy', sid, {sid, at:Number(res.at) || now(), src:clean(res.src, 10), model:clean(res.model, 40), sum_en:clean(res.sum_en, 900), sum_zh:clean(res.sum_zh, 600), sum_pl:clean(res.sum_pl, 900), items:(Array.isArray(res.items) ? res.items : []).slice(0, 14).map(x => ({t:clean(x.t, 60), k:x.k === 'phrase' ? 'phrase' : 'word', zh:clean(x.zh, 80), pl:clean(x.pl, 80), en:clean(x.en, 160), ex:clean(x.ex, 220)})).filter(x => x.t)});
       toast('✨ Study notes are ready.');
     } else toast(studyErr(r.status, j));
   } catch(e){ K.studyErr = await studyDiagnose(sid); toast('The study helper did not answer. See the note on the card.'); }
@@ -3363,10 +3366,11 @@ async function studyDiagnose(sid){
 ACT['k-study-paste'] = b => { const K = UI.kiosk; K.studyErr = null; K.studyNeed = b.dataset.id; renderSheet(); };
 ACT['k-study-cancel'] = () => { UI.kiosk.studyNeed = null; clearDR('k-tr'); renderSheet(); };
 ACT['k-study-toggle'] = b => { const K = UI.kiosk; K.studyOpen[b.dataset.id] = !K.studyOpen[b.dataset.id]; renderSheet(); };
+ACT['k-study-pl'] = b => { const K = UI.kiosk; K.studyPl[b.dataset.id] = !K.studyPl[b.dataset.id]; renderSheet(); };
 ACT['k-study-zh'] = b => { const K = UI.kiosk; K.studyZh[b.dataset.id] = !K.studyZh[b.dataset.id]; renderSheet(); };
 ACT['k-item-add'] = b => {
   const st = kStudy(b.dataset.id); if (!st) return; const it = st.items.find(x => x.t === b.dataset.t); if (!it) return;
-  const m = ME === 'jill' ? [it.zh, it.en].filter(Boolean).join(' · ') : [it.en, it.zh].filter(Boolean).join(' · ');
+  const m = ME === 'jill' ? [it.zh, it.en, it.pl && 'PL ' + it.pl].filter(Boolean).join(' · ') : [it.pl, it.en, it.zh].filter(Boolean).join(' · ');
   addWord(it.t, m, it.ex, b.dataset.id).then(ok => { if (ok) renderSheet(); });
 };
 function kCard(s){
@@ -3513,7 +3517,7 @@ ACT['w-add-open'] = b => { const K = UI.kiosk; K.tab = 'words'; K.addWord = true
 ACT['w-cancel'] = () => { UI.kiosk.addWord = false; ['w-w', 'w-m', 'w-ex'].forEach(clearDR); renderSheet(); };
 function addWord(w, m, ex, src){
   if (myWords().some(x => x.w.toLowerCase() === w.toLowerCase())) { toast('Already in your jar 🫙'); return Promise.resolve(false); }
-  return put('words', rid('w_'), {p:ME, w:w.slice(0, 60), m:(m || '').slice(0, 140), ex:(ex || '').slice(0, 200), src:src || '', box:0, due:now(), at:now()}).then(ok => { if (ok) toast('In your word jar 🫙'); return ok; });
+  return put('words', rid('w_'), {p:ME, w:w.slice(0, 60), m:(m || '').slice(0, 240), ex:(ex || '').slice(0, 200), src:src || '', box:0, due:now(), at:now()}).then(ok => { if (ok) toast('In your word jar 🫙'); return ok; });
 }
 ACT['w-save'] = () => { const w = val('w-w').trim(); if (!w) return toast('Write the word first.'); addWord(w, val('w-m').trim(), val('w-ex').trim(), UI.kiosk.fromShare).then(ok => { if (ok){ UI.kiosk.addWord = false; ['w-w', 'w-m', 'w-ex'].forEach(clearDR); renderSheet(); } }); };
 ACT['w-from'] = b => { const s = S.kshare[b.dataset.id]; if (!s || !s.word) return; addWord(s.word.w, s.word.m + (s.word.say ? ` (${s.word.say})` : ''), '', s._id); };
