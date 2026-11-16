@@ -462,6 +462,49 @@ ol.depth li b{font-size:19px}
 @supports (height:100dvh){.postcard{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}}
 .sheet-body textarea,.sheet-body input{scroll-margin-bottom:90px}
 @media (max-width:520px){.hud-r{flex-wrap:wrap;row-gap:6px;min-width:0}.hud{gap:8px}}
+.sp-player .yt-frame{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.sp-app.yt{color:#ff6b6b}
+.k-card{background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.k-card .tl{font-size:19px;font-weight:700;margin:0;line-height:1.3}
+.k-card .from{font-size:13.5px;color:#4b5066;font-weight:700}
+.k-yt{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#000;display:block;width:100%;aspect-ratio:16/9}
+.k-yt img{width:100%;height:100%;object-fit:cover;display:block;opacity:.9}
+.k-play{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:rgba(220,40,40,.92);color:#fff;font-size:24px;display:grid;place-items:center}
+.k-book{display:flex;gap:12px;align-items:flex-start}
+.k-book img{width:72px;height:auto;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.18);background:#e9e3d6;min-height:96px;object-fit:cover}
+.k-ask{background:#fff4e6;border-radius:10px;padding:8px 12px;margin:0;font-weight:700}
+.k-swap{border:1px dashed rgba(47,107,90,.6);border-radius:12px;padding:10px 12px;background:#f2f8f5}
+.k-swap p{margin:0}
+.k-w{font-size:20px}
+.k-w.big{font-size:32px}
+.k-tip{border-left:4px solid #6ab37f;background:#f3faf5;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.k-tip p{margin:0}
+.k-orig{color:#6b6f80;font-size:15px}
+.k-orig del{color:#b23b3b;text-decoration:line-through}
+.k-better{font-size:16.5px}
+.k-better mark{background:#c9f0d3;color:#14301d;border-radius:3px;padding:0 2px}
+.k-link{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:inherit;text-decoration:none;background:#fff}
+.k-link span:last-child{display:flex;flex-direction:column}
+.k-link small{color:#4b5066}
+.k-acts{flex-wrap:wrap;gap:6px 16px}
+.k-replies{display:flex;flex-direction:column}
+.k-check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4}
+.k-check input{width:22px;height:22px;margin-top:1px;flex-shrink:0}
+.k-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k-form .chips,.k-filter{flex-wrap:wrap}
+.k-fcard{border:1px solid var(--line);border-radius:16px;background:#fffdf8;padding:22px 16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;margin:8px 0}
+.k-m{font-size:19px;margin:0}
+.k-wline{display:flex;gap:8px;align-items:center;border-bottom:1px dashed rgba(29,32,51,.15);padding-bottom:4px}
+.k-wline span{flex:1;min-width:0}
+.k-wline small{color:#4b5066}
+.k-q{background:linear-gradient(160deg,#1b2350,#34305f);color:#fff6e0;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.k-q .kicker{color:#ffd9a0}
+.k-q .k-qt{font-size:22px;font-weight:700;margin:0;line-height:1.3}
+.k-q .link{color:#ffe3ad}
+.link.danger{color:#b23b3b}
+@media (max-width:420px){.k-grid{grid-template-columns:1fr}}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs .tab{white-space:nowrap}
+.k-tabs{gap:2px}.k-tabs .tab{padding-left:9px;padding-right:9px;font-size:15.5px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -627,7 +670,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch','xcard'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch','xcard','kshare','kreply','ktip','kwant','words','kans'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -784,6 +827,7 @@ const PLACES = [
   {id:'desk',      x:1325, x0:1220, x1:1430, top:150, prompt:'Open the Travel Desk'},
   {id:'martaHome', x:1590, x0:1520, x1:1660, top:140, prompt:''},
   {id:'cafe',      x:1780, x0:1660, x1:1900, top:220, prompt:'Read our journal'},
+  {id:'kiosk',     x:1950, x0:1900, x1:2000, top:190, prompt:'Browse the Kiosk'},
   {id:'friday',    x:2340, x0:2255, x1:2425, top:214, prompt:'Friday Fighting!'}
 ];
 const placeById = id => PLACES.find(p => p.id === id);
@@ -796,7 +840,7 @@ const HOUSES = [
   {x:1430, w:90,  h:262, gable:'bell',    wall:'#9a5538', trim:'#efe0c3', seed:19, brick:true},
   {x:1520, w:140, h:265, gable:'step',    wall:'#6f332e', trim:'#dcc6a6', seed:23, home:'marta', door:'#2f5546', brick:true},
   {x:1660, w:240, h:205, gable:'cornice', wall:'#b99a5f', trim:'#f1e6ca', seed:29, shop:'cafe'},
-  {x:1900, w:100, h:282, gable:'spout',   wall:'#525d6e', trim:'#dcd3c2', seed:31, lean:0.018}
+  {x:1900, w:100, h:282, gable:'spout',   wall:'#525d6e', trim:'#dcd3c2', seed:31, lean:0.018, shop:'kiosk'}
 ];
 const LOOK = {
   jill:  {skin:'#f3d2b5', hair:'#2e211b', hairHi:'#4d382c', eye:'#2a1c15', frame:'#141418', top:'#f4f2ec', topShade:'#d6d1c6', jeans:'#5a7cb3', jeansShade:'#466598', shoe:'#141418', sole:'#1e1e24'},
@@ -952,7 +996,24 @@ function drawHomeFront(c, hs){
     txt(c, sign === 'recharging' ? 'Recharging' : 'Busy week', dx + 13, BASE - 33, 8, '#1c140c', '"Atkinson Hyperlegible", sans-serif');
   }
 }
+function drawKioskFront(c, hs){
+  const {x, w} = hs;
+  c.fillStyle = '#100f18'; c.fillRect(x + 6, BASE - 106, w - 12, 21);
+  txt(c, 'Kiosk', x + w / 2, BASE - 95.5, 14, '#ffe3ad');
+  const bx = x + 12, bw = w - 24, by = BASE - 76, bh = 50;
+  c.save(); c.shadowColor = 'rgba(255,184,100,.7)'; c.shadowBlur = 18; const g = c.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, '#ffe2b0'); g.addColorStop(1, '#eba560'); c.fillStyle = g; c.fillRect(bx, by, bw, bh); c.restore();
+  REFL.push({x:bx + bw / 2, w:14});
+  const cols = ['#c8463a', '#2f6b8a', '#e8c547', '#3d6a50', '#8a3b6e', '#f1ece0'];
+  for (let i = 0; i < 6; i++){ const mx = bx + 5 + (i % 3) * (bw - 10) / 3, my = by + 6 + Math.floor(i / 3) * 22; c.save(); c.translate(mx + 6, my + 9); c.rotate(((i * 37) % 7 - 3) * .03); c.fillStyle = cols[i]; c.fillRect(-7, -9, 14, 18); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-5, -6, 10, 2); c.fillRect(-5, -2, 7, 1.5); c.restore(); }
+  c.strokeStyle = hs.trim; c.lineWidth = 2; c.globalAlpha = .8; c.strokeRect(bx, by, bw, bh); c.globalAlpha = 1;
+  const ay = BASE - 86; c.fillStyle = '#2f6b5a'; c.beginPath(); c.moveTo(x + 6, ay); c.lineTo(x + w - 6, ay); c.lineTo(x + w - 2, ay + 12); c.lineTo(x + 2, ay + 12); c.closePath(); c.fill();
+  c.fillStyle = '#efe3c8'; c.globalAlpha = .55; for (let ax = x + 12; ax < x + w - 12; ax += 20) c.fillRect(ax, ay, 10, 12); c.globalAlpha = 1;
+  const sx = x + w - 40; c.fillStyle = '#1d3b33'; c.fillRect(sx, BASE - 24, 30, 24); c.fillStyle = '#f1ece0'; c.fillRect(sx + 3, BASE - 21, 24, 8); c.fillStyle = '#c8463a'; c.fillRect(sx + 3, BASE - 21, 24, 2);
+  c.fillStyle = '#2a2a33'; for (let k = 0; k < 3; k++) c.fillRect(sx + 5, BASE - 17 + k * 2, 18 - k * 4, 1);
+  txt(c, 'NEWS', sx + 15, BASE - 6, 7, '#ffe3ad', '700 "Atkinson Hyperlegible", sans-serif');
+}
 function drawShopFront(c, hs){
+  if (hs.shop === 'kiosk') return drawKioskFront(c, hs);
   const {x, w} = hs, t = hs.shop;
   const awn = t === 'books' ? ['#3f6b4f','#e9dfc8'] : t === 'desk' ? ['#2f4f73','#e9dfc8'] : ['#8a3b2e','#f0e2c4'];
   // fascia
@@ -1640,6 +1701,7 @@ $('#prompt').addEventListener('click', () => { if (promptPlace) openPlace(prompt
 const UI = {place:null, books:{tab:'pick', card:null, shuffle:0, showAll:false, choice:null, guess:null, order:null, editing:false, wtype:'open', wtier:1},
   desk:{slots:[], kind:'call', showAvail:false, pinCat:'Food'}, bench:{step:0, e:null, route:null, breathing:false}, home:{openTh:{}, showArch:false, mailMore:false, edit:null, formKind:null, editId:null, confirmDel:null, showOlder:{}, photo:{}, photoBusy:false, photoRemoved:false}, tags:{post:'none', compose:'whenever', song:'none', moment:'none', win:'none', bench:'whenever'}, comp:{replyTo:null}, ward:{d:null}};
 const ICON = {
+  news:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12h7M7 15h4"/></svg>',
   bench:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M4 7.5h16M5 11v7M19 11v7M3 14.5h18"/></svg>',
   house:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V9l7-6 7 6v12M10 21v-5h4v5M8 11h2M14 11h2"/></svg>',
   book:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>',
@@ -1648,7 +1710,7 @@ const ICON = {
   star:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.5l-5.4 2.9 1.2-6L3.3 9.3l6.1-.7z"/></svg>',
   cup:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/></svg>'
 };
-const BAR = [['bench','bench','Bench'],['jillHome','house',"Jill's"],['books','book','Bookshop'],['bridge','lantern','Bridge'],['desk','globe','Travel Desk'],['martaHome','house',"Marta's"],['cafe','cup','Café'],['friday','star','Friday']];
+const BAR = [['bench','bench','Bench'],['jillHome','house',"Jill's"],['books','book','Bookshop'],['bridge','lantern','Bridge'],['desk','globe','Travel Desk'],['martaHome','house',"Marta's"],['cafe','cup','Café'],['kiosk','news','Kiosk'],['friday','star','Friday']];
 function updateBar(){
   const bar = $('#bar'); if (!ME){ bar.innerHTML = ''; return; }
   const badge = {};
@@ -1658,6 +1720,7 @@ function updateBar(){
     badge.books = cardList().filter(c => { const a = ans(c.id, OTHER); return c.tier <= tier && a && a.at > bs('books') && !ans(c.id, ME); }).length;
     badge.friday = fridayBadge();
     badge.desk = Object.values(S.plans).filter(p => p.by === OTHER && p.status === 'open' && p.at > bs('desk')).length;
+    { const kb = bs('kiosk'), myS = new Set(kShares().filter(x => x.by === ME).map(x => x._id)); badge.kiosk = kShares().filter(x => x.by === OTHER && x.at > kb).length + Object.values(S.ktip || {}).filter(t => t.to === ME && t.at > kb).length + Object.values(S.kreply || {}).filter(r => r.by === OTHER && myS.has(r.sid) && r.at > kb).length; }
     const mh = bs(ME + 'Home'), oh = bs(OTHER + 'Home');
     badge[ME + 'Home'] = Object.values(S.letters).filter(l => l.to === ME && l.at > mh).length + Object.values(S.wreplies).filter(r => r.owner === ME && r.by === OTHER && r.at > mh).length;
     badge[OTHER + 'Home'] = Object.values(S.wreplies).filter(r => r.owner === OTHER && r.by === OTHER && r.at > oh).length;
@@ -1733,6 +1796,7 @@ const HEAD = {
   friday: () => ({k:'Every weekend', t:'Friday Fighting', s:'The work week is done. Close it, then cheer each other on.'}),
   jillHome: () => homeHead('jill'), martaHome: () => homeHead('marta'),
   about:  () => ({k:'Dobranocka', t:'How this street works', s:'A little goodnight street for two people, 7 hours apart.'}),
+  kiosk: () => ({k:'The Kiosk', t:'Things we like', s:'Share what you like, in your own words.'}),
   xmas: () => ({k:'Christmas', t:'Christmas cards by post', s:'A real card, in a real mailbox, 9,000 km away.'}),
   newyear: () => ({k:'New Year', t:`Two midnights · ${nyNow().Y}`, s:'Taiwan gets there first. The Netherlands a few hours later.'}),
   wardrobe: () => ({k:'Wardrobe', t:'Get dressed', s:`Pick what your character wears. ${nameOf(OTHER)} sees it on the street.`})
@@ -1758,7 +1822,7 @@ function openPlace(id){
 function closeSheet(){ if (UI.fri) UI.fri.celebrate = null; UI.place = null; $('#sheet').hidden = true; document.body.classList.remove('sheet-open'); updateBar(); }
 $('#sheetClose').addEventListener('click', closeSheet);
 
-const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, xmas:renderXmas, newyear:renderNewYear, wardrobe:renderWardrobe, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
+const RENDER = {friday:renderFriday, bench:renderBench, books:renderBooks, bridge:renderBridge, desk:renderDesk, cafe:renderCafe, about:renderAbout, kiosk:renderKiosk, xmas:renderXmas, newyear:renderNewYear, wardrobe:renderWardrobe, jillHome:() => renderHome('jill'), martaHome:() => renderHome('marta')};
 function renderSheet(fresh){
   const body = $('#sheetBody'); if (!UI.place) return;
   const h = HEAD[UI.place](); $('#sheetTitle').textContent = h.t; $('#sheetKicker').textContent = h.k; $('#sheetSub').textContent = h.s;
@@ -1774,7 +1838,7 @@ function renderSheet(fresh){
   pendingRender = false;
 }
 const body0 = $('#sheetBody');
-body0.addEventListener('input', e => { const t = e.target; if (t.id && t.type !== 'file') DR[t.id] = t.value; if (t.id === 'sp-q') spSearch(t.value); if (t.dataset && t.dataset.check !== undefined) updateChecker(t); });
+body0.addEventListener('input', e => { const t = e.target; if (t.id && t.type !== 'file') DR[t.id] = t.value; if (t.id === 'sp-q') spSearch(t.value); if (t.id === 'k-bq') kBookSearch(t.value); if (t.dataset && t.dataset.check !== undefined) updateChecker(t); });
 body0.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !sheetBusy()) renderSheet(); }, 450));
 body0.addEventListener('pointerdown', () => { sheetPointer = true; });
 window.addEventListener('pointerup', () => { if (sheetPointer){ sheetPointer = false; setTimeout(() => { if (pendingRender && !sheetBusy()) renderSheet(); }, 450); } });
@@ -2868,6 +2932,7 @@ function renderAbout(){
     <li>The bench is private. Write down a worry there before you send anything.</li>
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
+    <li>Kiosk: share news, ideas, books, games and films. Keep a word jar, swap words, and answer a weekly question in simple English.</li>
     <li>Christmas cards: Dec 10–25, tap 📮 at the top. Mark when you post a card and when one arrives.</li>
     <li>New Year: from Dec 26, tap 🎆 at the top. Two midnights, fireworks, and a sealed message.</li>
     <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
@@ -3081,6 +3146,298 @@ function xmasRemindItem(){
   try { if (localStorage.getItem(key) === today) return null; localStorage.setItem(key, today); } catch(e){}
   return {text:`📮 Christmas card week (Dec 10–15). Post to ${P[OTHER].place === 'Taiwan' ? 'Taiwan' : 'the Netherlands'} takes about 7–10 days, so a card posted now arrives before Christmas. Only if you'd like to.`, place:'xmas'};
 }
+/* ================= Kiosk: share news, ideas, books, games… and learn words together ================= */
+const KKINDS = [['news','📰','News'],['idea','💭','Idea'],['book','📚','Book'],['game','🎮','Game'],['show','🎬','Film or show'],['pod','🎧','Podcast'],['other','✨','Other']];
+const kKind = k => KKINDS.find(x => x[0] === k) || KKINDS[6];
+UI.kiosk = {tab:'rack', filter:'all', form:false, kind:'news', book:null, bq:{items:[], busy:false, err:''}, swap:false, more:false, replyTo:null, tipFor:null, delAsk:null, review:null, addWord:false};
+/* --- media: YouTube in the floating player (same place as the Spotify mini player) --- */
+const YT_RE = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i;
+const ytOf = u => { const m = YT_RE.exec(String(u || '')); return m ? m[1] : null; };
+function ytPlay(id, title){
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id || '')) return;
+  let el = $('#spPlayer');
+  if (el && el.dataset.k === 'yt:' + id) return;
+  if (!el){ el = document.createElement('div'); el.id = 'spPlayer'; el.className = 'sp-player'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Video player'); document.body.appendChild(el); }
+  el.dataset.k = 'yt:' + id;
+  el.innerHTML = `<div class="sp-head"><span class="sp-t">▶ ${esc(title || 'Video')}</span><a class="sp-app yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">Open in YouTube</a><button type="button" class="sp-x" aria-label="Close the player">×</button></div>
+    <iframe class="yt-frame" title="YouTube video" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  el.querySelector('.sp-x').onclick = spClose;
+  document.body.classList.add('has-player');
+}
+ACT['yt-play'] = b => ytPlay(b.dataset.id, b.dataset.title);
+function hostOf(u){ try { return new URL(u).hostname.replace(/^www\./, ''); } catch(e){ return ''; } }
+function mediaHTML(s){
+  const link = safeLink(s.link); if (!link) return '';
+  const yt = ytOf(link), sp = spotifyOf(link);
+  if (yt) return `<button type="button" class="k-yt" data-act="yt-play" data-id="${yt}" data-title="${esc(s.title)}" aria-label="Play the video: ${esc(s.title)}"><img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt="" loading="lazy"><span class="k-play" aria-hidden="true">▶</span></button>`;
+  if (sp) return `<div class="row sp-row">${spConnected() ? `<button class="btn small" type="button" data-act="sp-mine" data-t="${sp.type}" data-id="${sp.id}">▶ Play on my Spotify</button>` : `<button class="btn small" type="button" data-act="sp-play" data-t="${sp.type}" data-id="${sp.id}" data-title="${esc(s.title)}">▶ Play here</button>`}<a class="btn ghost small" href="${spUrl(sp)}" target="_blank" rel="noopener noreferrer">Open in Spotify</a></div>`;
+  if (s.book && /openlibrary\.org/.test(link)) return `<a class="link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">About this book (Open Library)</a>`;
+  return `<a class="k-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🔗</span><span><b>${esc(hostOf(link) || 'Open the link')}</b><small>Opens in a new tab</small></span></a>`;
+}
+/* --- speak a word aloud (built into the browser) --- */
+function sayIt(text){
+  try {
+    if (!window.speechSynthesis) return toast('This browser cannot read aloud.');
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).slice(0, 200));
+    u.lang = /[㐀-鿿]/.test(text) ? 'zh-TW' : 'en-GB'; u.rate = .9;
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+ACT['say'] = b => sayIt(b.dataset.v);
+/* --- word diff for English suggestions --- */
+function wordDiff(a, b){
+  const A = String(a).split(/(\s+)/).filter(x => x !== ''), B = String(b).split(/(\s+)/).filter(x => x !== '');
+  if (A.length * B.length > 90000) return {del:esc(a), ins:esc(b)};
+  const n = A.length, m = B.length, L = Array.from({length:n + 1}, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, del = '', ins = '';
+  while (i < n && j < m){
+    if (A[i] === B[j]){ del += esc(A[i]); ins += esc(B[j]); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]){ del += /^\s+$/.test(A[i]) ? esc(A[i]) : `<del>${esc(A[i])}</del>`; i++; }
+    else { ins += /^\s+$/.test(B[j]) ? esc(B[j]) : `<mark>${esc(B[j])}</mark>`; j++; }
+  }
+  while (i < n){ del += /^\s+$/.test(A[i]) ? esc(A[i]) : `<del>${esc(A[i])}</del>`; i++; }
+  while (j < m){ ins += /^\s+$/.test(B[j]) ? esc(B[j]) : `<mark>${esc(B[j])}</mark>`; j++; }
+  return {del, ins};
+}
+/* --- book search (Open Library, free, no account) --- */
+let kbTimer = 0, kbSeq = 0;
+function kBookSearch(q){
+  clearTimeout(kbTimer); q = String(q || '').trim(); const R = UI.kiosk.bq;
+  if (q.length < 2){ kbSeq++; R.items = []; R.busy = false; R.err = ''; kBookRender(); return; }
+  kbTimer = setTimeout(async () => {
+    const seq = ++kbSeq; R.busy = true; kBookRender();
+    try {
+      const r = await fetch('https://openlibrary.org/search.json?' + new URLSearchParams({q, limit:'6', fields:'key,title,author_name,first_publish_year,cover_i'}).toString());
+      const j = await r.json(); if (seq !== kbSeq) return;
+      R.items = (j.docs || []).filter(d => d && d.title && /^\/works\/OL\w+$/.test(d.key || '')).map(d => ({key:d.key, title:String(d.title).slice(0, 120), author:((d.author_name || [])[0] || '').slice(0, 80), year:d.first_publish_year || '', cover:Number.isInteger(d.cover_i) ? d.cover_i : 0}));
+      R.err = R.items.length ? '' : 'No books found. Try other words.';
+    } catch(e){ if (seq === kbSeq){ R.items = []; R.err = 'The book search did not answer. You can still type the title.'; } }
+    finally { if (seq === kbSeq){ R.busy = false; kBookRender(); } }
+  }, 400);
+}
+const coverUrl = (id, size) => id ? `https://covers.openlibrary.org/b/id/${id}-${size || 'M'}.jpg` : '';
+function kBookHTML(){
+  const R = UI.kiosk.bq;
+  if (R.busy) return `<p class="small muted">Searching…</p>`;
+  if (R.err) return `<p class="small muted">${esc(R.err)}</p>`;
+  return R.items.map((b, i) => `<button type="button" class="sp-hit" data-act="k-book-pick" data-i="${i}">${b.cover ? `<img src="${coverUrl(b.cover, 'S')}" alt="" width="40" height="40" loading="lazy">` : `<span class="sp-noimg" aria-hidden="true">📚</span>`}<span><b>${esc(b.title)}</b><small>${esc([b.author, b.year].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+}
+function kBookRender(){ const el = document.getElementById('k-book-results'); if (el) el.innerHTML = kBookHTML(); }
+ACT['k-book-pick'] = b => {
+  const it = UI.kiosk.bq.items[+b.dataset.i]; if (!it) return;
+  UI.kiosk.book = {key:it.key, author:it.author, year:it.year, cover:it.cover};
+  DR['k-title'] = it.title; if (!DR['k-link']) DR['k-link'] = 'https://openlibrary.org' + it.key;
+  DR['k-bq'] = ''; UI.kiosk.bq.items = [];
+  renderSheet(); toast('Book added. Write why you like it.');
+};
+/* --- data helpers --- */
+const kShares = () => Object.values(S.kshare || {}).filter(s => s && s._id && s.by && s.title).sort((a, b) => b.at - a.at);
+const kWant = (sid, p) => S.kwant && S.kwant[`${sid}_${p}`];
+const kReplies = sid => Object.values(S.kreply || {}).filter(r => r.sid === sid && r.text).sort((a, b) => a.at - b.at);
+const kTips = target => Object.values(S.ktip || {}).filter(t => t.target === target && t.better).sort((a, b) => a.at - b.at);
+const tipsWanted = () => { try { const v = localStorage.getItem('dobra-entips-' + ME); return v === null ? ME === 'jill' : v === '1'; } catch(e){ return ME === 'jill'; } };
+/* --- weekly question --- */
+const WEEKQ = [
+  ['Is it better to be honest or kind?', 'honest = 誠實 · kind = 善良'],
+  ['What is one small thing that makes a day good?', 'small = 小的'],
+  ['If you could live in any time in history, when would it be?', 'history = 歷史'],
+  ['Do you think people can really change?', 'really = 真的'],
+  ['What does "home" mean to you?', 'mean = 意味著'],
+  ['Is it OK to break a rule sometimes?', 'break a rule = 打破規則'],
+  ['What is a skill you wish you had learned as a child?', 'skill = 技能 · wish = 希望'],
+  ['Would you rather know the future or change the past?', 'would you rather = 你寧願'],
+  ['What makes a friend a good friend?', 'make = 使得'],
+  ['Is social media good or bad for us?', 'social media = 社群媒體'],
+  ['What is something you changed your mind about?', 'change your mind = 改變想法'],
+  ['If you had one free year, what would you do?', 'free = 空閒的'],
+  ['Which book, film or song changed you a little?', 'a little = 一點點'],
+  ['Is it better to plan or to be spontaneous?', 'spontaneous = 隨興的'],
+  ['What do you think happiness is?', 'happiness = 快樂、幸福'],
+  ['Which family tradition do you want to keep?', 'tradition = 傳統'],
+  ['Should AI and robots do more of our work?', 'robot = 機器人'],
+  ['What is something beautiful you saw this week?', 'beautiful = 美麗的'],
+  ['Do we need to be busy to feel useful?', 'useful = 有用的'],
+  ['What would your perfect Sunday look like?', 'perfect = 完美的'],
+  ['Is it more important to be right or to be understood?', 'understood = 被理解'],
+  ['What is a fear you are proud you got over?', 'get over = 克服 · proud = 驕傲'],
+  ['What is the best advice anyone gave you?', 'advice = 建議'],
+  ['Can you be happy alone?', 'alone = 獨自'],
+  ['What would you tell your 15-year-old self?', 'self = 自己'],
+  ['Is luck or hard work more important?', 'luck = 運氣 · hard work = 努力'],
+  ['What does a good life look like to you?', 'look like = 看起來像'],
+  ['Which place in the world feels most like you?', 'feel like = 感覺像'],
+  ['What do people in your country do that others find strange?', 'strange = 奇怪的'],
+  ['If animals could talk, which one would be the funniest?', 'funniest = 最好笑的']
+];
+function weekNo(){ return Math.floor((now() - Date.UTC(2026, 0, 5)) / (7 * D1)); }
+const weekQ = () => WEEKQ[((weekNo() % WEEKQ.length) + WEEKQ.length) % WEEKQ.length];
+const kAns = (wk, p) => { const a = S.kans && S.kans[`${wk}_${p}`]; return a && a.text ? a : null; };
+/* --- render --- */
+function kTipsHTML(target, mine){
+  return kTips(target).map(t => { const d = wordDiff(t.orig, t.better); return `<div class="k-tip"><p class="kicker">✏️ ${mine ? esc(nameOf(t.by)) + "'s suggestion for you" : 'Your suggestion'}</p><p class="k-orig">${d.del}</p><p class="k-better">${d.ins}</p>${t.note ? `<p class="small">${esc(t.note)}</p>` : ''}</div>`; }).join('');
+}
+function kTipBox(target, orig){
+  if (UI.kiosk.tipFor !== target) return `<button class="link small" type="button" data-act="k-tip-open" data-id="${esc(target)}">✏️ Suggest a more natural way</button>`;
+  if (DR['k-tip'] === undefined) DR['k-tip'] = orig;
+  return `<div class="reply-box"><p class="small muted">Change what you like. Keep it friendly. ${esc(nameOf(OTHER))} sees the changes marked.</p>${field('k-tip', 'A more natural way to say it', `<textarea id="k-tip" rows="4" maxlength="1200"></textarea>`)}${field('k-tip-note', 'A short note (optional)', `<input id="k-tip-note" type="text" maxlength="160" placeholder="e.g. we usually say “look forward to”">`)}
+    <div class="row"><button class="btn small" type="button" data-act="k-tip-save" data-id="${esc(target)}">Send the suggestion</button><button class="link" type="button" data-act="k-tip-cancel">Cancel</button></div></div>`;
+}
+function kCard(s){
+  const [k, em, lab] = kKind(s.kind), mine = s.by === ME, on = esc(nameOf(OTHER)), w = kWant(s._id, ME);
+  const rep = kReplies(s._id), K = UI.kiosk, orig = s.why + (s.ask ? '\n' + s.ask : '');
+  let h = `<article class="k-card k-${k}"><div class="row between"><span class="from">${em} ${esc(lab)} · ${mine ? 'You' : esc(nameOf(s.by))} · ${rel(s.at)}</span>${s.en ? `<span class="tag">✏️ English tips welcome</span>` : ''}</div>`;
+  h += s.book && s.book.cover ? `<div class="k-book"><img src="${coverUrl(s.book.cover, 'M')}" alt="Cover of ${esc(s.title)}" loading="lazy"><div><p class="tl">${esc(s.title)}</p><p class="small muted">${esc([s.book.author, s.book.year].filter(Boolean).join(' · '))}</p></div></div>` : `<p class="tl">${esc(s.title)}</p>`;
+  h += mediaHTML(s);
+  if (s.why) h += `<p class="hand">${nl(s.why)}</p>`;
+  if (s.ask) h += `<p class="k-ask">❓ ${esc(s.ask)}</p>`;
+  if (s.word && s.word.w) h += `<div class="k-swap"><p class="kicker">Word swap · ${mine ? 'you teach' : esc(nameOf(s.by)) + ' teaches'}</p><p><b class="k-w">${esc(s.word.w)}</b>${s.word.say ? ` <span class="small muted">(${esc(s.word.say)})</span>` : ''} <button class="link small" type="button" data-act="say" data-v="${esc(s.word.w)}" aria-label="Say ${esc(s.word.w)} aloud">🔊</button></p><p class="small">${esc(s.word.m || '')}</p>${mine ? '' : `<button class="link small" type="button" data-act="w-from" data-id="${esc(s._id)}">+ Save to my word jar</button>`}</div>`;
+  h += kTipsHTML('s:' + s._id, mine);
+  if (rep.length) h += `<div class="k-replies">${rep.map(r => `<div class="lt${r.by === ME ? ' lt-me' : ''} lt-re"><span class="from">${r.by === ME ? 'You' : esc(nameOf(r.by))} · ${rel(r.at)}</span><p class="hand">${nl(r.text)}</p></div>`).join('')}</div>`;
+  if (K.replyTo === s._id) h += `<div class="reply-box">${field('k-reply', 'Your reply', `<textarea id="k-reply" rows="3" maxlength="800" data-check></textarea>`)}<div class="checker" id="chk-k-reply" aria-live="polite"></div><div class="row"><button class="btn small" type="button" data-act="k-reply-send" data-id="${esc(s._id)}">Send</button><button class="link" type="button" data-act="k-reply-cancel">Cancel</button></div></div>`;
+  if (!mine && s.en) h += kTipBox('s:' + s._id, orig);
+  const delAsk = K.delAsk === s._id;
+  h += `<div class="row k-acts"><button class="link" type="button" data-act="k-reply" data-id="${esc(s._id)}">Reply</button>
+    <button class="link" type="button" data-act="k-want" data-id="${esc(s._id)}" aria-pressed="${!!w}">${w ? (w.status === 'done' ? '✓ Done' : '★ On my list') : '☆ Want to try'}</button>
+    ${w && w.status !== 'done' ? `<button class="link" type="button" data-act="k-done" data-id="${esc(s._id)}">Mark done</button>` : ''}
+    <button class="link" type="button" data-act="w-add-open" data-id="${esc(s._id)}">+ Word</button>
+    ${mine ? (delAsk ? `<button class="link danger" type="button" data-act="k-del" data-id="${esc(s._id)}">Sure? Delete</button>` : `<button class="link" type="button" data-act="k-del-ask" data-id="${esc(s._id)}">Delete</button>`) : ''}</div>`;
+  return h + `</article>`;
+}
+function kForm(){
+  const K = UI.kiosk, on = esc(nameOf(OTHER)), kind = K.kind, teach = ME === 'jill' ? `Teach ${on} a Chinese or Taiwanese word` : `Teach ${on} an English word`;
+  let f = `<div class="sec k-form"><h3>Share something with ${on}</h3><div class="chips">${KKINDS.map(([k, e, l]) => chip('k-kind', k, e + ' ' + l, kind === k)).join('')}</div>`;
+  if (kind === 'book') f += `<div class="sp-search">${field('k-bq', 'Find the book', `<input id="k-bq" type="text" inputmode="search" maxlength="80" placeholder="Title or author" autocomplete="off">`)}<div id="k-book-results" class="sp-results">${kBookHTML()}</div>${K.book ? `<p class="small">📚 Picked: ${esc(DR['k-title'] || '')}${K.book.author ? ' · ' + esc(K.book.author) : ''} <button class="link small" type="button" data-act="k-book-clear">Remove</button></p>` : ''}</div>`;
+  f += field('k-title', kind === 'idea' ? 'The idea in a few words' : 'Title', `<input id="k-title" type="text" maxlength="140" placeholder="${kind === 'idea' ? 'e.g. Is free will real?' : kind === 'news' ? 'The headline' : 'Name'}">`);
+  f += field('k-link', 'Link (optional). YouTube and Spotify play right here.', `<input id="k-link" type="text" inputmode="url" maxlength="500" placeholder="https://">`);
+  f += field('k-why', 'Why I want to share this (in your own words)', `<textarea id="k-why" rows="3" maxlength="700" data-check placeholder="${kind === 'news' ? 'What surprised you?' : kind === 'idea' ? 'What do you think about it?' : 'What do you like about it?'}"></textarea>`) + `<div class="checker" id="chk-k-why" aria-live="polite"></div>`;
+  f += field('k-ask', `A question for ${on} (optional)`, `<input id="k-ask" type="text" maxlength="200" placeholder="What would you do?">`);
+  f += K.swap ? `<div class="k-swap-form"><p class="lbl">${teach} (optional)</p><div class="k-grid">${field('k-ww', 'Word', `<input id="k-ww" type="text" maxlength="40">`)}${field('k-wsay', ME === 'jill' ? 'How to say it' : 'Sounds like (optional)', `<input id="k-wsay" type="text" maxlength="60" placeholder="${ME === 'jill' ? 'hó-tsia̍h / hao chi' : ''}">`)}</div>${field('k-wm', 'What it means', `<input id="k-wm" type="text" maxlength="140" placeholder="${ME === 'jill' ? 'delicious' : 'in simple words'}">`)}</div>`
+    : `<button class="link small" type="button" data-act="k-swap">+ Add a word swap: ${esc(teach.toLowerCase())}</button>`;
+  f += `<label class="k-check"><input type="checkbox" id="k-en" ${tipsWanted() ? 'checked' : ''}> I'd like English tips on what I wrote (${on} can suggest a more natural way)</label>`;
+  f += `<div class="row"><button class="btn" type="button" data-act="k-save">Put it on the rack</button><button class="link" type="button" data-act="k-cancel">Cancel</button></div></div>`;
+  return f;
+}
+function kRack(){
+  const K = UI.kiosk, all = kShares(), list = K.filter === 'all' ? all : all.filter(s => s.kind === K.filter);
+  let h = K.form ? kForm() : `<div class="sec"><p class="small muted">News, ideas, books, games, films and podcasts. Share what you like, in your own words. Nobody needs to reply.</p><div class="row"><button class="btn" type="button" data-act="k-new">＋ Share something</button></div></div>`;
+  if (all.length) h += `<div class="chips k-filter">${chip('k-filter', 'all', 'All', K.filter === 'all')}${KKINDS.filter(([k]) => all.some(s => s.kind === k)).map(([k, e, l]) => chip('k-filter', k, e + ' ' + l, K.filter === k)).join('')}</div>`;
+  if (!list.length) return h + `<p class="muted">${all.length ? 'Nothing here in this kind yet.' : 'The rack is empty. Be the first to put something on it.'}</p>`;
+  const lim = K.more ? 40 : 8;
+  return h + list.slice(0, lim).map(kCard).join('') + (list.length > 8 ? `<button class="link" type="button" data-act="k-more">${K.more ? 'Show fewer' : `Show ${Math.min(list.length, 40) - 8} more`}</button>` : '');
+}
+function kShelf(){
+  const sh = kShares(), both = [], mineW = [], theirW = [], done = [];
+  sh.forEach(s => { const a = kWant(s._id, ME), b = kWant(s._id, OTHER); if ((a && a.status === 'done') || (b && b.status === 'done')) done.push([s, a, b]); if (a && a.status === 'want' && b && b.status === 'want') both.push(s); else { if (a && a.status === 'want') mineW.push(s); if (b && b.status === 'want') theirW.push(s); } });
+  const line = s => { const [, em] = kKind(s.kind); return `<div class="pl-line"><span>${em} ${esc(s.title)}</span><small>from ${s.by === ME ? 'you' : esc(nameOf(s.by))}</small></div>`; };
+  const on = esc(nameOf(OTHER));
+  let h = `<div class="sec"><p class="small muted">Our shelf: tap “☆ Want to try” on anything in the rack. It shows up here, so you remember what to read, play or watch.</p></div>`;
+  if (both.length) h += `<div class="sec"><h3>You both want to try ✨</h3><div class="stack" style="gap:6px">${both.map(line).join('')}</div><p class="small muted">Maybe something to do together on a call?</p></div>`;
+  h += `<div class="sec"><h3>On your list</h3>${mineW.length ? `<div class="stack" style="gap:6px">${mineW.map(line).join('')}</div>` : `<p class="small muted">Nothing yet.</p>`}</div>`;
+  if (theirW.length) h += `<div class="sec"><h3>On ${on}'s list</h3><div class="stack" style="gap:6px">${theirW.map(line).join('')}</div></div>`;
+  if (done.length) h += `<div class="sec"><h3>Done ✓</h3><div class="stack" style="gap:6px">${done.map(([s, a, b]) => `<div class="pl-line"><span>${kKind(s.kind)[1]} ${esc(s.title)}</span><small>${[a && a.status === 'done' ? 'you' : '', b && b.status === 'done' ? on : ''].filter(Boolean).join(' & ')}</small></div>`).join('')}</div></div>`;
+  return h;
+}
+/* --- word jar (each person has their own) --- */
+const BOX_DAYS = [0, 1, 3, 7, 16, 35];
+const myWords = () => Object.values(S.words || {}).filter(w => w && w.p === ME && w.w).sort((a, b) => b.at - a.at);
+const dueWords = () => myWords().filter(w => (w.due || 0) <= now());
+function kWords(){
+  const K = UI.kiosk, ws = myWords(), due = dueWords();
+  if (K.review){
+    const w = S.words[K.review.id];
+    if (!w) { K.review = null; return kWords(); }
+    return `<div class="sec k-flash"><p class="kicker">Review · ${K.review.left} left</p><div class="k-fcard"><p class="k-w big">${esc(w.w)}</p><button class="link" type="button" data-act="say" data-v="${esc(w.w)}">🔊 Listen</button>
+      ${K.review.flip ? `<p class="k-m">${esc(w.m || '')}</p>${w.ex ? `<p class="small muted">“${esc(w.ex)}”</p>` : ''}` : ''}</div>
+      ${K.review.flip ? `<div class="row"><button class="btn small" type="button" data-act="w-got" data-id="${esc(w._id)}">I knew it ✓</button><button class="btn ghost small" type="button" data-act="w-again" data-id="${esc(w._id)}">Again</button></div>` : `<div class="row"><button class="btn small" type="button" data-act="w-flip">Show the meaning</button></div>`}
+      <button class="link small" type="button" data-act="w-stop">Stop reviewing</button></div>`;
+  }
+  let h = `<div class="sec"><p class="small muted">Your own word jar. Save words and phrases you meet here or anywhere. Only you see your jar.</p><div class="row">${due.length ? `<button class="btn" type="button" data-act="w-review">Review ${due.length} word${due.length > 1 ? 's' : ''}</button>` : `<span class="small">✓ Nothing to review today.</span>`}<button class="btn ghost small" type="button" data-act="w-add-open">+ Add a word</button></div></div>`;
+  if (K.addWord) h += `<div class="sec reply-box">${field('w-w', 'Word or phrase', `<input id="w-w" type="text" maxlength="60" autocomplete="off">`)}${field('w-m', 'What it means (in any language)', `<input id="w-m" type="text" maxlength="140">`)}${field('w-ex', 'Example sentence (optional)', `<input id="w-ex" type="text" maxlength="200">`)}<div class="row"><button class="btn small" type="button" data-act="w-save">Put it in the jar</button><button class="link" type="button" data-act="w-cancel">Cancel</button></div></div>`;
+  h += ws.length ? `<div class="sec"><h3>${ws.length} word${ws.length > 1 ? 's' : ''} in your jar</h3><div class="stack" style="gap:6px">${ws.slice(0, 60).map(w => `<div class="k-wline"><button class="link small" type="button" data-act="say" data-v="${esc(w.w)}" aria-label="Say ${esc(w.w)}">🔊</button><span><b>${esc(w.w)}</b> <small>${esc(w.m || '')}</small></span><button class="link small" type="button" data-act="w-del" data-id="${esc(w._id)}" aria-label="Remove ${esc(w.w)}">×</button></div>`).join('')}</div></div>` : '';
+  return h;
+}
+/* --- weekly question --- */
+function kWeek(){
+  const wk = weekNo(), [q, hint] = weekQ(), mine = kAns(wk, ME), theirs = kAns(wk, OTHER), on = esc(nameOf(OTHER));
+  let h = `<div class="sec"><div class="k-q"><p class="kicker">This week's question</p><p class="k-qt">${esc(q)}</p><p class="small">Words: ${esc(hint)}</p><button class="link small" type="button" data-act="say" data-v="${esc(q)}">🔊 Listen</button></div>
+    <p class="small muted">Answer in simple English, a few lines is plenty. Only if you feel like it. A new question comes every Monday.</p></div>`;
+  if (theirs) h += `<div class="sec"><h3>${on}'s answer</h3><div class="k-card"><p class="hand">${nl(theirs.text)}</p>${kTipsHTML('a:' + theirs._id, false)}${theirs.en ? kTipBox('a:' + theirs._id, theirs.text) : ''}</div></div>`;
+  if (mine && !UI.kiosk.editAns) h += `<div class="sec"><h3>Your answer</h3><div class="k-card"><p class="hand">${nl(mine.text)}</p>${kTipsHTML('a:' + mine._id, true)}<button class="link small" type="button" data-act="k-ans-edit">Change it</button></div></div>`;
+  else h += `<div class="sec">${field('k-ans', 'Your answer', `<textarea id="k-ans" rows="4" maxlength="1200" data-check></textarea>`)}<div class="checker" id="chk-k-ans" aria-live="polite"></div><label class="k-check"><input type="checkbox" id="k-ans-en" ${tipsWanted() ? 'checked' : ''}> I'd like English tips on my answer</label><div class="row"><button class="btn small" type="button" data-act="k-ans-save">Share my answer</button></div></div>`;
+  return h;
+}
+function renderKiosk(){
+  const K = UI.kiosk, due = dueWords().length;
+  const tabs = [['rack', '📰 Rack'], ['shelf', '📚 Shelf'], ['words', '🫙 Words' + (due ? ` <span class="count">${due}</span>` : '')], ['week', '💬 Weekly']];
+  return `<div class="tabs k-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="tab${K.tab === k ? ' on' : ''}" aria-selected="${K.tab === k}" data-act="k-tab" data-v="${k}">${l}</button>`).join('')}</div>`
+    + (K.tab === 'shelf' ? kShelf() : K.tab === 'words' ? kWords() : K.tab === 'week' ? kWeek() : kRack());
+}
+/* --- actions --- */
+ACT['k-tab'] = b => { UI.kiosk.tab = b.dataset.v; UI.kiosk.review = null; renderSheet(); };
+ACT['k-new'] = () => { const K = UI.kiosk; K.form = true; K.book = null; K.swap = false; renderSheet(); };
+ACT['k-cancel'] = () => { const K = UI.kiosk; K.form = false; K.book = null; ['k-title', 'k-link', 'k-why', 'k-ask', 'k-ww', 'k-wm', 'k-wsay', 'k-bq'].forEach(clearDR); renderSheet(); };
+ACT['k-kind'] = b => { UI.kiosk.kind = b.dataset.v; if (b.dataset.v !== 'book') UI.kiosk.book = null; renderSheet(); };
+ACT['k-swap'] = () => { UI.kiosk.swap = true; renderSheet(); };
+ACT['k-book-clear'] = () => { UI.kiosk.book = null; renderSheet(); };
+ACT['k-filter'] = b => { UI.kiosk.filter = b.dataset.v; renderSheet(); };
+ACT['k-more'] = () => { UI.kiosk.more = !UI.kiosk.more; renderSheet(); };
+ACT['k-save'] = () => {
+  const K = UI.kiosk, title = val('k-title').trim(), why = val('k-why').trim();
+  if (!title) return toast('Add a title first.');
+  let raw = val('k-link').trim(); const spu = /^spotify:/i.test(raw) && spotifyOf(raw); if (spu) raw = spUrl(spu);
+  const link = safeLink(raw); if (raw && !link) return toast('That link does not look right. It should start with https://');
+  const en = !!($('#k-en') && $('#k-en').checked); try { localStorage.setItem('dobra-entips-' + ME, en ? '1' : '0'); } catch(e){}
+  const doc = {by:ME, kind:K.kind, title:title.slice(0, 140), link, why:why.slice(0, 700), ask:val('k-ask').trim().slice(0, 200), en, at:now()};
+  const ww = K.swap ? val('k-ww').trim() : ''; if (ww) doc.word = {w:ww.slice(0, 40), m:val('k-wm').trim().slice(0, 140), say:val('k-wsay').trim().slice(0, 60)};
+  if (K.kind === 'book' && K.book) doc.book = {key:K.book.key, author:K.book.author, year:K.book.year, cover:K.book.cover};
+  put('kshare', rid('k_'), doc).then(ok => { if (!ok) return; K.form = false; K.book = null; K.filter = 'all'; ['k-title', 'k-link', 'k-why', 'k-ask', 'k-ww', 'k-wm', 'k-wsay', 'k-bq'].forEach(clearDR); toast('On the rack 📰 No reply needed.'); renderSheet(); });
+};
+ACT['k-reply'] = b => { UI.kiosk.replyTo = b.dataset.id; renderSheet(); setTimeout(() => { const el = $('#k-reply'); if (el){ el.scrollIntoView({block:'center'}); el.focus(); } }, 40); };
+ACT['k-reply-cancel'] = () => { UI.kiosk.replyTo = null; clearDR('k-reply'); renderSheet(); };
+ACT['k-reply-send'] = b => { const text = val('k-reply').trim(); if (!text) return toast('Write something first.'); clearDR('k-reply'); UI.kiosk.replyTo = null; put('kreply', rid('kr_'), {sid:b.dataset.id, by:ME, text:text.slice(0, 800), at:now()}).then(ok => { if (ok){ toast('Sent.'); renderSheet(); } }); };
+ACT['k-want'] = b => { const id = b.dataset.id, w = kWant(id, ME); (w ? removeDoc('kwant', `${id}_${ME}`) : put('kwant', `${id}_${ME}`, {sid:id, p:ME, status:'want', at:now()})).then(ok => { if (ok){ if (!w) toast('On your list ★ Find it under “Our shelf”.'); renderSheet(); } }); };
+ACT['k-done'] = b => { const id = b.dataset.id; put('kwant', `${id}_${ME}`, {sid:id, p:ME, status:'done', at:now()}).then(ok => { if (ok){ toast('Done ✓'); renderSheet(); } }); };
+ACT['k-del-ask'] = b => { UI.kiosk.delAsk = b.dataset.id; renderSheet(); };
+ACT['k-del'] = async b => {
+  const id = b.dataset.id; UI.kiosk.delAsk = null;
+  for (const r of kReplies(id)) await removeDoc('kreply', r._id);
+  for (const t of kTips('s:' + id)) await removeDoc('ktip', t._id);
+  for (const p of ['jill', 'marta']) if (kWant(id, p)) await removeDoc('kwant', `${id}_${p}`);
+  await removeDoc('kshare', id); toast('Removed.'); renderSheet();
+};
+ACT['k-tip-open'] = b => { UI.kiosk.tipFor = b.dataset.id; delete DR['k-tip']; renderSheet(); };
+ACT['k-tip-cancel'] = () => { UI.kiosk.tipFor = null; clearDR('k-tip'); clearDR('k-tip-note'); renderSheet(); };
+ACT['k-tip-save'] = b => {
+  const target = b.dataset.id, better = val('k-tip').trim();
+  const src = target.startsWith('s:') ? S.kshare[target.slice(2)] : S.kans[target.slice(2)];
+  if (!src) return toast('That post is gone.');
+  const orig = target.startsWith('s:') ? src.why + (src.ask ? '\n' + src.ask : '') : src.text;
+  if (!better || better === orig.trim()) return toast('Change something first, or tap Cancel.');
+  put('ktip', rid('kt_'), {target, by:ME, to:OTHER, orig:orig.slice(0, 1200), better:better.slice(0, 1200), note:val('k-tip-note').trim().slice(0, 160), at:now()}).then(ok => { if (ok){ UI.kiosk.tipFor = null; clearDR('k-tip'); clearDR('k-tip-note'); toast(`Sent. ${nameOf(OTHER)} sees the changes marked.`); renderSheet(); } });
+};
+ACT['k-ans-edit'] = () => { const m = kAns(weekNo(), ME); if (m) DR['k-ans'] = m.text; UI.kiosk.editAns = true; renderSheet(); };
+ACT['k-ans-save'] = () => {
+  const text = val('k-ans').trim(); if (!text) return toast('Write a few words first.');
+  const en = !!($('#k-ans-en') && $('#k-ans-en').checked), wk = weekNo();
+  put('kans', `${wk}_${ME}`, {wk, p:ME, q:weekQ()[0], text:text.slice(0, 1200), en, at:now()}).then(ok => { if (ok){ UI.kiosk.editAns = false; clearDR('k-ans'); toast('Shared 💬'); renderSheet(); } });
+};
+ACT['w-add-open'] = b => { const K = UI.kiosk; K.tab = 'words'; K.addWord = true; K.review = null; K.fromShare = b.dataset.id || null; renderSheet(); setTimeout(() => { const el = $('#w-w'); if (el) el.focus(); }, 40); };
+ACT['w-cancel'] = () => { UI.kiosk.addWord = false; ['w-w', 'w-m', 'w-ex'].forEach(clearDR); renderSheet(); };
+function addWord(w, m, ex, src){
+  if (myWords().some(x => x.w.toLowerCase() === w.toLowerCase())) { toast('Already in your jar 🫙'); return Promise.resolve(false); }
+  return put('words', rid('w_'), {p:ME, w:w.slice(0, 60), m:(m || '').slice(0, 140), ex:(ex || '').slice(0, 200), src:src || '', box:0, due:now(), at:now()}).then(ok => { if (ok) toast('In your word jar 🫙'); return ok; });
+}
+ACT['w-save'] = () => { const w = val('w-w').trim(); if (!w) return toast('Write the word first.'); addWord(w, val('w-m').trim(), val('w-ex').trim(), UI.kiosk.fromShare).then(ok => { if (ok){ UI.kiosk.addWord = false; ['w-w', 'w-m', 'w-ex'].forEach(clearDR); renderSheet(); } }); };
+ACT['w-from'] = b => { const s = S.kshare[b.dataset.id]; if (!s || !s.word) return; addWord(s.word.w, s.word.m + (s.word.say ? ` (${s.word.say})` : ''), '', s._id); };
+ACT['w-del'] = b => removeDoc('words', b.dataset.id).then(() => renderSheet());
+function nextReview(){ const d = dueWords(); const K = UI.kiosk; if (!d.length){ K.review = null; toast('All reviewed ✓ See you tomorrow.'); } else K.review = {id:d[Math.floor(Math.random() * Math.min(d.length, 5))]._id, flip:false, left:d.length}; renderSheet(); }
+ACT['w-review'] = () => nextReview();
+ACT['w-flip'] = () => { if (UI.kiosk.review){ UI.kiosk.review.flip = true; renderSheet(); } };
+ACT['w-stop'] = () => { UI.kiosk.review = null; renderSheet(); };
+ACT['w-got'] = b => { const w = S.words[b.dataset.id]; if (!w) return nextReview(); const box = Math.min(BOX_DAYS.length - 1, (w.box || 0) + 1); put('words', w._id, Object.assign({}, w, {box, due:now() + BOX_DAYS[box] * D1})).then(() => nextReview()); };
+ACT['w-again'] = b => { const w = S.words[b.dataset.id]; if (!w) return nextReview(); put('words', w._id, Object.assign({}, w, {box:0, due:now() + 10 * 60000})).then(() => nextReview()); };
 /* ---------- wardrobe sheet ---------- */
 function wardPreview(){
   const c = document.createElement('canvas'); c.width = 320; c.height = 380; c.className = 'ward-mirror'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Your character in these clothes');
@@ -3231,6 +3588,10 @@ function sinceItems(since){
   { const I = nyNow(), tm = nyMsg(I.Y, o); if (tm){ if (now() >= I.mid[ME] && I.mid[ME] > since) items.push({text:`Your New Year message from ${on} is open 🎆`, place:'newyear'}); else if (now() < I.mid[ME] && tm.at > since) items.push({text:`${on} left you a New Year message ✉ It opens at your midnight.`, place:'newyear'}); } }
   { const xy = xmasDay(ME).year, tc = xcard(xy, o), mc = xcard(xy, ME); if (tc && tc.postedAt > since && !tc.arrivedAt) items.push({text:`✉ ${on} posted a Christmas card to you!`, place:'xmas'}); if (mc && mc.arrivedAt && mc.arrivedAt > since) items.push({text:`💌 Your Christmas card arrived at ${on}'s.`, place:'xmas'}); }
   const fit = S.outfits[o]; if (fit && fit.at > since) items.push({text:`${on} has new clothes on the street 👕`, place:o + 'Home'});
+  { const ks = kShares().filter(x => x.by === o && x.at > since), myS = new Set(kShares().filter(x => x.by === ME).map(x => x._id));
+    if (ks.length) items.push({text:ks.length === 1 ? `${on} put ${kKind(ks[0].kind)[1]} “${ks[0].title.slice(0, 50)}” on the Kiosk rack` : `${on} shared ${ks.length} things at the Kiosk 📰`, place:'kiosk'});
+    const kt = Object.values(S.ktip || {}).filter(t => t.to === ME && t.at > since).length; if (kt) items.push({text:`${on} suggested a more natural way to say something ✏️`, place:'kiosk'});
+    const kr = Object.values(S.kreply || {}).filter(r => r.by === o && myS.has(r.sid) && r.at > since).length; if (kr) items.push({text:`${on} replied at the Kiosk`, place:'kiosk'}); }
   const nc = Object.values(S.cards).filter(c => c.by === o && c.at > since).length;
   if (nc) items.push({text:`${on} wrote ${nc > 1 ? nc + ' new cards' : 'a new card'}.`, place:'books'});
   return items;
