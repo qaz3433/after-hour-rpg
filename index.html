@@ -505,6 +505,19 @@ ol.depth li b{font-size:19px}
 @media (max-width:420px){.k-grid{grid-template-columns:1fr}}
 .tabs{overflow-x:auto;scrollbar-width:none}.tabs .tab{white-space:nowrap}
 .k-tabs{gap:2px}.k-tabs .tab{padding-left:9px;padding-right:9px;font-size:15.5px}
+.k-study{border:1px solid rgba(110,90,180,.35);background:#f6f3ff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.k-study p{margin:0}
+.k-sum{font-size:16px;line-height:1.5}
+.k-sum.zh{color:#3d4257}
+.k-study-wait{background:#f6f3ff;border-radius:12px;padding:10px 12px;margin:0}
+.k-items{display:flex;flex-direction:column;gap:8px}
+.k-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
+.k-item p{margin:0}
+.k-item-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.k-item-top b{font-size:17px}
+.k-item .k-add,.k-item .k-in{margin-left:auto}
+.k-in{color:#2f6b5a;font-weight:700}
+.k-ex{font-style:italic;color:#4b5066}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -670,7 +683,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch','xcard','kshare','kreply','ktip','kwant','words','kans'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch','xcard','kshare','kreply','ktip','kwant','words','kans','kstudy'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -2932,7 +2945,7 @@ function renderAbout(){
     <li>The bench is private. Write down a worry there before you send anything.</li>
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
-    <li>Kiosk: share news, ideas, books, games and films. Keep a word jar, swap words, and answer a weekly question in simple English.</li>
+    <li>Kiosk: share news, ideas, books, games and films. Keep a word jar, swap words, and answer a weekly question in simple English. On a YouTube card, ✨ makes a short summary and a list of words to learn.</li>
     <li>Christmas cards: Dec 10–25, tap 📮 at the top. Mark when you post a card and when one arrives.</li>
     <li>New Year: from Dec 26, tap 🎆 at the top. Two midnights, fireworks, and a sealed message.</li>
     <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
@@ -3149,7 +3162,7 @@ function xmasRemindItem(){
 /* ================= Kiosk: share news, ideas, books, games… and learn words together ================= */
 const KKINDS = [['news','📰','News'],['idea','💭','Idea'],['book','📚','Book'],['game','🎮','Game'],['show','🎬','Film or show'],['pod','🎧','Podcast'],['other','✨','Other']];
 const kKind = k => KKINDS.find(x => x[0] === k) || KKINDS[6];
-UI.kiosk = {tab:'rack', filter:'all', form:false, kind:'news', book:null, bq:{items:[], busy:false, err:''}, swap:false, more:false, replyTo:null, tipFor:null, delAsk:null, review:null, addWord:false};
+UI.kiosk = {tab:'rack', filter:'all', form:false, kind:'news', book:null, bq:{items:[], busy:false, err:''}, swap:false, more:false, replyTo:null, tipFor:null, delAsk:null, review:null, addWord:false, studyBusy:null, studyNeed:null, studyOpen:{}, studyZh:{}};
 /* --- media: YouTube in the floating player (same place as the Spotify mini player) --- */
 const YT_RE = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i;
 const ytOf = u => { const m = YT_RE.exec(String(u || '')); return m ? m[1] : null; };
@@ -3284,12 +3297,72 @@ function kTipBox(target, orig){
   return `<div class="reply-box"><p class="small muted">Change what you like. Keep it friendly. ${esc(nameOf(OTHER))} sees the changes marked.</p>${field('k-tip', 'A more natural way to say it', `<textarea id="k-tip" rows="4" maxlength="1200"></textarea>`)}${field('k-tip-note', 'A short note (optional)', `<input id="k-tip-note" type="text" maxlength="160" placeholder="e.g. we usually say “look forward to”">`)}
     <div class="row"><button class="btn small" type="button" data-act="k-tip-save" data-id="${esc(target)}">Send the suggestion</button><button class="link" type="button" data-act="k-tip-cancel">Cancel</button></div></div>`;
 }
+/* --- ✨ study notes for YouTube videos (made by the kiosk-study helper on Supabase) --- */
+function kStudy(sid){ const d = S.kstudy && S.kstudy[sid]; return d && d.sum_en && Array.isArray(d.items) ? d : null; }
+const inMyJar = t => myWords().some(w => w.w.toLowerCase() === String(t).toLowerCase());
+function studyHTML(s){
+  if (!ytOf(s.link)) return '';
+  const st = kStudy(s._id), K = UI.kiosk, sid = esc(s._id);
+  if (!st){
+    if (Store.mode !== 'sup') return '';
+    if (K.studyBusy === s._id) return `<p class="k-study-wait">✨ Reading the video… this takes about 10–30 seconds.</p>`;
+    if (K.studyNeed === s._id) return `<div class="reply-box"><p class="small">YouTube did not share the subtitles for this video. You can paste them instead: open the video on YouTube, tap “…more” under it, then “Show transcript”. Select all, copy, and paste here.</p>${field('k-tr', 'Subtitles (transcript)', `<textarea id="k-tr" rows="5" maxlength="60000"></textarea>`)}<div class="row"><button class="btn small" type="button" data-act="k-study" data-id="${sid}">✨ Study it</button><button class="link" type="button" data-act="k-study-cancel">Cancel</button></div></div>`;
+    return `<button class="btn ghost small" type="button" data-act="k-study" data-id="${sid}">✨ Study this video: summary + words</button>`;
+  }
+  if (!K.studyOpen[s._id]) return `<button class="btn ghost small" type="button" data-act="k-study-toggle" data-id="${sid}">📝 Study notes · ${st.items.length} words and phrases</button>`;
+  const zh = K.studyZh[s._id];
+  return `<div class="k-study"><div class="row between"><p class="kicker">📝 Study notes</p><button class="link small" type="button" data-act="k-study-toggle" data-id="${sid}">Hide</button></div>
+    <p class="k-sum">${esc(st.sum_en)}</p>
+    <div class="row"><button class="link small" type="button" data-act="say" data-v="${esc(st.sum_en)}">🔊 Listen</button><button class="link small" type="button" data-act="k-study-zh" data-id="${sid}">${zh ? '隱藏中文' : '中文'}</button></div>
+    ${zh ? `<p class="k-sum zh">${esc(st.sum_zh)}</p>` : ''}
+    <p class="lbl" style="margin-top:6px">Words and phrases to learn</p>
+    <div class="k-items">${st.items.map(it => { const has = inMyJar(it.t); return `<div class="k-item"><div class="k-item-top"><b>${esc(it.t)}</b>${it.k === 'phrase' ? '<span class="tag">phrase</span>' : ''}<button class="link small" type="button" data-act="say" data-v="${esc(it.t)}" aria-label="Say ${esc(it.t)}">🔊</button>
+      ${has ? `<span class="small k-in">✓ In my jar</span>` : `<button class="btn ghost small k-add" type="button" data-act="k-item-add" data-id="${sid}" data-t="${esc(it.t)}">+ My jar</button>`}</div>
+      <p class="small">${esc(it.zh)}${it.zh && it.en ? ' · ' : ''}<span class="muted">${esc(it.en)}</span></p>${it.ex ? `<p class="small k-ex">“${esc(it.ex)}”</p>` : ''}</div>`; }).join('')}</div>
+    <p class="small muted">Made by AI from the video's subtitles. It can be wrong sometimes. Each of you picks your own words; your jar is only yours.</p></div>`;
+}
+function studyErr(status, j){
+  if (status === 429) return 'You have used today\'s 20 studies. Try again tomorrow.';
+  if (status === 404 && j && j.error === 'not found') return 'This card is not saved yet. Try again in a moment.';
+  if (status === 404) return 'The study helper is not set up yet on Supabase.';
+  if (status === 401) return 'The study helper needs “Verify JWT” turned off in Supabase.';
+  if (j && /ANTHROPIC_API_KEY/.test(j.error || '')) return 'The study helper needs its API key (ANTHROPIC_API_KEY).';
+  if (status === 502) return 'The AI did not answer. Try again in a minute.';
+  return 'The study helper had a problem' + (j && j.detail ? ': ' + String(j.detail).slice(0, 80) : '.');
+}
+ACT['k-study'] = async b => {
+  const sid = b.dataset.id, K = UI.kiosk; if (K.studyBusy || !Store.cfg) return;
+  const tr = K.studyNeed === sid ? val('k-tr').trim() : '';
+  if (K.studyNeed === sid && tr.length < 200) return toast('Paste the whole transcript first.');
+  K.studyBusy = sid; renderSheet();
+  try {
+    const r = await fetch(`${Store.cfg.u.replace(/\/$/, '')}/functions/v1/kiosk-study`, {method:'POST', headers:{'Content-Type':'application/json', apikey:Store.cfg.k, Authorization:'Bearer ' + Store.cfg.k}, body:JSON.stringify(tr ? {room:Store.room, sid, transcript:tr} : {room:Store.room, sid})});
+    const j = await r.json().catch(() => ({}));
+    if (j.needTranscript){ K.studyNeed = sid; toast('YouTube did not share the subtitles. You can paste them.'); }
+    else if (r.ok && j.ok && j.result){
+      K.studyNeed = null; clearDR('k-tr'); K.studyOpen[sid] = true;
+      const res = j.result, clean = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
+      await put('kstudy', sid, {sid, at:Number(res.at) || now(), src:clean(res.src, 10), model:clean(res.model, 40), sum_en:clean(res.sum_en, 900), sum_zh:clean(res.sum_zh, 600), items:(Array.isArray(res.items) ? res.items : []).slice(0, 14).map(x => ({t:clean(x.t, 60), k:x.k === 'phrase' ? 'phrase' : 'word', zh:clean(x.zh, 80), en:clean(x.en, 160), ex:clean(x.ex, 220)})).filter(x => x.t)});
+      toast('✨ Study notes are ready.');
+    } else toast(studyErr(r.status, j));
+  } catch(e){ toast('The study helper did not answer. Is it set up on Supabase, with “Verify JWT” turned off?'); }
+  finally { K.studyBusy = null; renderSheet(); }
+};
+ACT['k-study-cancel'] = () => { UI.kiosk.studyNeed = null; clearDR('k-tr'); renderSheet(); };
+ACT['k-study-toggle'] = b => { const K = UI.kiosk; K.studyOpen[b.dataset.id] = !K.studyOpen[b.dataset.id]; renderSheet(); };
+ACT['k-study-zh'] = b => { const K = UI.kiosk; K.studyZh[b.dataset.id] = !K.studyZh[b.dataset.id]; renderSheet(); };
+ACT['k-item-add'] = b => {
+  const st = kStudy(b.dataset.id); if (!st) return; const it = st.items.find(x => x.t === b.dataset.t); if (!it) return;
+  const m = ME === 'jill' ? [it.zh, it.en].filter(Boolean).join(' · ') : [it.en, it.zh].filter(Boolean).join(' · ');
+  addWord(it.t, m, it.ex, b.dataset.id).then(ok => { if (ok) renderSheet(); });
+};
 function kCard(s){
   const [k, em, lab] = kKind(s.kind), mine = s.by === ME, on = esc(nameOf(OTHER)), w = kWant(s._id, ME);
   const rep = kReplies(s._id), K = UI.kiosk, orig = s.why + (s.ask ? '\n' + s.ask : '');
   let h = `<article class="k-card k-${k}"><div class="row between"><span class="from">${em} ${esc(lab)} · ${mine ? 'You' : esc(nameOf(s.by))} · ${rel(s.at)}</span>${s.en ? `<span class="tag">✏️ English tips welcome</span>` : ''}</div>`;
   h += s.book && s.book.cover ? `<div class="k-book"><img src="${coverUrl(s.book.cover, 'M')}" alt="Cover of ${esc(s.title)}" loading="lazy"><div><p class="tl">${esc(s.title)}</p><p class="small muted">${esc([s.book.author, s.book.year].filter(Boolean).join(' · '))}</p></div></div>` : `<p class="tl">${esc(s.title)}</p>`;
   h += mediaHTML(s);
+  h += studyHTML(s);
   if (s.why) h += `<p class="hand">${nl(s.why)}</p>`;
   if (s.ask) h += `<p class="k-ask">❓ ${esc(s.ask)}</p>`;
   if (s.word && s.word.w) h += `<div class="k-swap"><p class="kicker">Word swap · ${mine ? 'you teach' : esc(nameOf(s.by)) + ' teaches'}</p><p><b class="k-w">${esc(s.word.w)}</b>${s.word.say ? ` <span class="small muted">(${esc(s.word.say)})</span>` : ''} <button class="link small" type="button" data-act="say" data-v="${esc(s.word.w)}" aria-label="Say ${esc(s.word.w)} aloud">🔊</button></p><p class="small">${esc(s.word.m || '')}</p>${mine ? '' : `<button class="link small" type="button" data-act="w-from" data-id="${esc(s._id)}">+ Save to my word jar</button>`}</div>`;
