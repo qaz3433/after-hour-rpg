@@ -474,7 +474,21 @@ ol.depth li b{font-size:19px}
 .tag.fit{background:#dff1e4;color:#1f5a35}.wo-open{align-self:flex-start}
 .wo-recipe{display:flex;flex-direction:column;gap:8px}.wo-recipe .lbl{margin:4px 0 0}
 .wo-ing,.wo-steps{margin:0;display:flex;flex-direction:column;gap:5px;font-size:15px;line-height:1.45}.wo-ing{list-style:none;padding:0}.wo-steps{padding-left:22px}
-.wo-tip{background:#f6f3ff;border-radius:10px;padding:8px 10px}.wo-bonus{margin:0}
+.wo-tip{background:#f6f3ff;border-radius:10px;padding:8px 10px}
+.wo-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.wo-tier{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fffdf8;border:1.5px solid #e6d3ae;border-radius:14px;padding:10px 12px;cursor:pointer;color:inherit;font:inherit}
+.wo-tier:not(:disabled):hover{border-color:#d29a44}.wo-tier:disabled{opacity:.62;cursor:default}.wo-tier.treat{background:#fff1ec;border-color:#f0c2b0}
+.wo-tier-em{font-size:24px;line-height:1.1}.wo-tier-n{font-weight:700;font-size:15.5px}.wo-go{font-weight:700;color:#9a5512}
+.wo-book{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.wo-bk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:66px;border-radius:12px;border:1px solid var(--line);background:#fffdf8;font:inherit;font-size:12.5px;line-height:1.25;text-align:center;padding:6px;color:inherit;cursor:pointer}
+.wo-bk.on{border-color:#d29a44;box-shadow:0 0 0 2px #f3d9a8}
+.wo-bk.locked{background:repeating-linear-gradient(45deg,#efe7d8,#efe7d8 6px,#f6f0e4 6px,#f6f0e4 12px);color:#8a7f6a;cursor:default;font-size:15px}
+.wo-back{background:linear-gradient(135deg,#2f5a4a,#3d6b8a);color:#fff;border-color:#2f5a4a}.wo-back .muted{color:#d9e6ee}
+.wo-flip{position:relative;perspective:900px}
+.wo-flip .wo-out{position:absolute;inset:0;align-items:center;justify-content:center;z-index:1;pointer-events:none;animation:woOut .38s ease-in forwards}.wo-flip .wo-out .wo-tl{font-size:40px}
+.wo-front{transform:rotateY(-90deg);animation:woIn .45s ease-out .38s forwards}
+@keyframes woOut{to{transform:rotateY(90deg);visibility:hidden}}@keyframes woIn{to{transform:rotateY(0)}}
+@media (prefers-reduced-motion: reduce){.wo-flip .wo-out{display:none}.wo-front{transform:none;animation:none}}.wo-bonus{margin:0}
 .k-card{background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .k-card .tl{font-size:19px;font-weight:700;margin:0;line-height:1.3}
 .k-card .from{font-size:13.5px;color:#4b5066;font-weight:700}
@@ -697,7 +711,7 @@ function needs(){ const on = OTHER ? nameOf(OTHER) : 'them'; return [
 ]; }
 
 /* ================= store ================= */
-const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch','xcard','kshare','kreply','ktip','kwant','words','kans','kstudy','wplan','wjoin','wlog','wcook'];
+const COLS = ['meta','answers','cards','reacts','windows','photos','stamps','plans','notes','pins','letters','avail','wreplies','posts','fridays','cheers','today','outfits','nowplaying','plsongs','nymsg','fw','larch','xcard','kshare','kreply','ktip','kwant','words','kans','kstudy','wplan','wjoin','wlog','wcook','wbook'];
 const S = {priv:{}}; COLS.forEach(c => S[c] = {});
 const loaded = {};
 const Store = {mode:'demo', db:null, user:null, uid:null, privCol:'', isOwner:false, unsubs:[], room:null, cfg:null};
@@ -2965,7 +2979,7 @@ function renderAbout(){
     <li>Today: one tap shows what kind of day you are having. It needs no reply.</li>
     <li>Friday Fighting: at the end of the work week, close your week and cheer each other on.</li>
     <li>Kiosk: share news, ideas, books, games and films. Keep a word jar, swap words, and answer a weekly question in simple English. On a YouTube card, ✨ makes a short summary and a list of words to learn.</li>
-    <li>Work out: suggest a workout, and each of you does it where you are. Every workout fills one shared kcal jar, and weekends give +300. Spend the jar on a Taiwanese or Polish recipe you cook together, or on a weekend treat.</li>
+    <li>Work out: suggest a workout, and each of you does it where you are. Every workout fills one shared kcal jar, and weekends give +300. Spend it by drawing a dish: pick a size and flip a card to find out which Taiwanese or Polish recipe you cook together. On weekends you can draw a treat night. Every dish you find goes into your recipe book.</li>
     <li>Christmas cards: Dec 10–25, tap 📮 at the top. Mark when you post a card and when one arrives.</li>
     <li>New Year: from Dec 26, tap 🎆 at the top. Two midnights, fireworks, and a sealed message.</li>
     <li>Wardrobe: dress your character, take your glasses off or on, and (Marta) wear your hair up or down. The other sees it on the street.</li>
@@ -3702,7 +3716,7 @@ function sinceItems(since){
   { const wp = woPlans().filter(p => p.by === o && p.at > since); if (wp.length) items.push({text:wp.length === 1 ? `${on} suggested a workout: ${woName(wp[0])}, ${wp[0].mins} min 💪` : `${on} suggested ${wp.length} workouts 💪`, place:'workout'});
     if (Object.values(S.wjoin || {}).some(j => j.p === o && j.st === 'in' && j.at > since && (S.wplan[j.pid] || {}).by === ME)) items.push({text:`${on} joined your workout 🙌`, place:'workout'});
     const wl = woLogs().filter(l => l.p === o && l.at > since); if (wl.length) items.push({text:`${on} worked out: +${fmtN(wl.reduce((t, l) => t + l.kcal + (l.bonus || 0), 0))} kcal in our jar 🫙`, place:'workout'});
-    const wc = woCooks().find(c => c.by === o && c.st === 'plan' && c.at > since); if (wc) items.push({text:`${on} would like to ${wc.kind === 't' ? 'have' : 'cook'} ${woItem(wc).name} together 🍳`, place:'workout'});
+    const wc = woCooks().find(c => c.by === o && c.st === 'plan' && c.at > since); if (wc) items.push({text:wc.drawn ? `${on} drew a ${woTierOf(wc.kind || 'r', wc.rid).en.toLowerCase()} dish for you two 🎴 Go flip the card!` : `${on} would like to ${wc.kind === 't' ? 'have' : 'cook'} ${woItem(wc).name} together 🍳`, place:'workout'});
     if (woCooks().some(c => c.by === ME && c.inBy === o && (c.inAt || 0) > since)) items.push({text:`${on} said yes to cooking together 🍳`, place:'workout'}); }
   const nc = Object.values(S.cards).filter(c => c.by === o && c.at > since).length;
   if (nc) items.push({text:`${on} wrote ${nc > 1 ? nc + ' new cards' : 'a new card'}.`, place:'books'});
@@ -3825,7 +3839,7 @@ function woBonusNote(day, mins){
   if (mins !== undefined && +mins < 15) return `🎉 Weekend! Make it 15 minutes or more for +${WO_BONUS} bonus kcal.`;
   return `🎉 Weekend! +${WO_BONUS} bonus kcal go into the jar too.`;
 }
-UI.wo = {tab:'move', form:null, logFor:null, act:'walk', day:'t', kcalEdited:false, kg:false, more:false, filter:'all', open:{}, per:1};
+UI.wo = {tab:'move', form:null, logFor:null, act:'walk', day:'t', kcalEdited:false, kg:false, more:false, open:{}, per:1, bk:null, flipId:null, flipAt:0};
 function renderWorkout(){
   const K = UI.wo, bal = woBal(), held = woCooks().filter(c => c.st !== 'done').reduce((s, c) => s + (+c.cost || 0), 0), wk = woWeekend(woToday());
   const tabs = [['move', '💪 Move'], ['cook', '🍳 Cook']];
@@ -3887,27 +3901,42 @@ function woLive(t){
   if (!K.kcalEdited){ const k = $('#wo-kcal'); if (k) k.value = woEst(K.act, t.value); }
   const b = $('#wo-bonus'); if (b) b.innerHTML = woBonusNote(K.day === 'y' ? woYesterday() : woToday(), t.value);
 }
+/* Cooking is a blind draw: pick a size, flip a card, find out what you two are making. */
+const WO_TIERS = [
+  {id:'light', em:'🥢', en:'Light', zh:'小份', items:() => RECIPES.filter(r => r.kcal <= 520).map(r => ({kind:'r', id:r.id, kc:r.kcal}))},
+  {id:'hearty', em:'🍲', en:'Hearty', zh:'中份', items:() => RECIPES.filter(r => r.kcal > 520 && r.kcal <= 700).map(r => ({kind:'r', id:r.id, kc:r.kcal}))},
+  {id:'feast', em:'🎉', en:'Feast', zh:'大餐', items:() => RECIPES.filter(r => r.kcal > 700).map(r => ({kind:'r', id:r.id, kc:r.kcal}))},
+  {id:'treat', em:'🍟', en:'Treat night', zh:'放縱餐', items:() => TREATS.map(t => ({kind:'t', id:t[0], kc:t[4]}))}];
+const woTierOf = (kind, id) => WO_TIERS.find(t => t.items().some(x => x.kind === kind && x.id === id)) || WO_TIERS[0];
+const woBusy = rid => woCooks().some(c => c.rid === rid && c.st !== 'done');
+function woBook(){ const s = new Set(); Object.values(S.wbook || {}).forEach(x => x && x.rid && s.add((x.kind || 'r') + ':' + x.rid)); woCooks().forEach(c => s.add((c.kind || 'r') + ':' + c.rid)); return s; }
+function woFlipped(id){ try { return (JSON.parse(localStorage.getItem('dobra-woflip') || '[]')).includes(id); } catch(e){ return true; } }
+function woSetFlipped(id){ try { const a = JSON.parse(localStorage.getItem('dobra-woflip') || '[]'); if (!a.includes(id)){ a.push(id); localStorage.setItem('dobra-woflip', JSON.stringify(a.slice(-200))); } } catch(e){} }
 function woCookTab(){
-  const K = UI.wo, wk = woWeekend(woToday()), cooks = woCooks(), open = cooks.filter(c => c.st !== 'done'), done = cooks.filter(c => c.st === 'done');
-  const f = K.filter === 'treat' && !wk ? 'all' : K.filter;
+  const K = UI.wo, bal = woBal(), wk = woWeekend(woToday()), cooks = woCooks(), open = cooks.filter(c => c.st !== 'done'), done = cooks.filter(c => c.st === 'done'), book = woBook();
   let h = open.length ? `<div class="sec"><p class="kicker">Cooking together</p>${open.map(woCookCard).join('')}</div>` : '';
-  h += `<div class="sec"><div class="chips">${chip('wo-filter', 'all', 'All', f === 'all')}${chip('wo-filter', 'tw', '🇹🇼 Taiwan', f === 'tw')}${chip('wo-filter', 'pl', '🇵🇱 Poland', f === 'pl')}${wk ? chip('wo-filter', 'treat', '🍟 Weekend treats', f === 'treat') : ''}</div>`;
-  if (!wk) h += `<p class="small muted">🍟 Weekend treats (delivery and junk food) open on Saturday and Sunday.</p>`;
-  h += f === 'treat' ? TREATS.map(woTreatCard).join('') : RECIPES.filter(r => f === 'all' || r.o === f).map(woRecipeCard).join('') + (wk && f === 'all' ? `<p class="kicker">🍟 Weekend treats</p>` + TREATS.map(woTreatCard).join('') : '');
+  h += `<div class="sec"><p class="kicker">🎴 Draw a dish</p><p class="small muted">Pick a size and flip a card. It could be Taiwanese or Polish. You find out what it is when you flip it.</p><div class="wo-tiers">`
+    + WO_TIERS.filter(t => t.id !== 'treat' || wk).map(t => {
+      const its = t.items(), costs = its.map(x => x.kc * 2), lo = Math.min(...costs), hi = Math.max(...costs), can = its.some(x => x.kc * 2 <= bal && !woBusy(x.id));
+      const found = its.filter(x => book.has(x.kind + ':' + x.id)).length;
+      return `<button type="button" class="wo-tier${t.id === 'treat' ? ' treat' : ''}" data-act="wo-draw" data-v="${t.id}"${can ? '' : ' disabled'}><span class="wo-tier-em" aria-hidden="true">${t.em}</span><span class="wo-tier-n">${t.en} <span class="muted">${t.zh}</span></span><span class="small">${fmtN(lo)}–${fmtN(hi)} kcal</span><span class="small ${can ? 'wo-go' : 'muted'}">${can ? 'Draw 🎴' : bal < lo ? `${fmtN(lo - bal)} to go` : 'All on your list'}</span><span class="small muted">found ${found}/${its.length}</span></button>`;
+    }).join('') + `</div>` + (wk ? '' : `<p class="small muted">🍟 Treat night (delivery and junk food) can be drawn on Saturday and Sunday.</p>`) + `</div>`;
+  const rFound = RECIPES.filter(r => book.has('r:' + r.id)), tFound = TREATS.filter(t => book.has('t:' + t[0]));
+  h += `<div class="sec"><p class="kicker">📖 Our recipe book · ${rFound.length}/${RECIPES.length}</p><div class="wo-book">`
+    + (() => { const ti = r => WO_TIERS.indexOf(woTierOf('r', r.id)); return [...RECIPES.filter(r => book.has('r:' + r.id)), ...RECIPES.filter(r => !book.has('r:' + r.id)).sort((x, y) => ti(x) - ti(y))]; })().map(r => book.has('r:' + r.id) ? `<button type="button" class="wo-bk${K.bk === 'r:' + r.id ? ' on' : ''}" data-act="wo-bk" data-v="r:${r.id}" aria-pressed="${K.bk === 'r:' + r.id}"><span aria-hidden="true">${r.o === 'pl' ? '🇵🇱' : '🇹🇼'}</span><span>${esc(r.pl || r.en)}</span></button>` : `<div class="wo-bk locked" aria-label="Not found yet"><span aria-hidden="true">${woTierOf('r', r.id).em}</span><span>?</span></div>`).join('')
+    + `</div>` + (tFound.length ? `<p class="small muted">🍟 Treats found: ${tFound.length}/${TREATS.length}</p><div class="wo-book">${tFound.map(t => `<button type="button" class="wo-bk${K.bk === 't:' + t[0] ? ' on' : ''}" data-act="wo-bk" data-v="t:${t[0]}" aria-pressed="${K.bk === 't:' + t[0]}"><span aria-hidden="true">${t[1]}</span><span>${esc(t[2])}</span></button>`).join('')}</div>` : '')
+    + (rFound.length ? '' : `<p class="small muted">Empty for now. Every dish you draw goes in here, and you can cook it again any time.</p>`);
+  if (K.bk){ const [kind, id] = K.bk.split(':'); if (kind === 'r' && woRecipe(id)) h += woRecipeCard(woRecipe(id), true); else if (kind === 't' && woTreat(id)) h += woTreatCard(woTreat(id)); }
   h += `</div>`;
   if (done.length) h += `<div class="sec"><p class="kicker">Our kitchen</p><ul class="wo-logs">${done.slice(0, 24).map(c => { const it = woItem(c); return `<li><span aria-hidden="true">${it.flag}</span><span>${esc(it.name)}${it.sub ? ` <span class="muted">· ${esc(it.sub)}</span>` : ''}</span><span class="small muted">${esc(woDayLabel(localDate(ME, c.doneAt || c.at)))}</span></li>`; }).join('')}</ul></div>`;
   return h;
 }
-const woBusy = rid => woCooks().some(c => c.rid === rid && c.st !== 'done');
 function woFitTag(cost, bal){ return cost <= bal ? '<span class="tag fit">Fits ✓</span>' : `<span class="tag">${fmtN(cost - bal)} to go</span>`; }
-function woRecipeCard(r){
-  const K = UI.wo, cost = r.kcal * 2, bal = woBal(), fit = cost <= bal, op = !!K.open[r.id], busy = woBusy(r.id);
-  let h = `<div class="wo-card" id="wo-r-${r.id}"><div class="row between wo-top"><div><p class="wo-tl">${r.o === 'tw' ? '🇹🇼' : '🇵🇱'} ${esc(r.pl || r.en)}</p><p class="small muted">${r.pl ? esc(r.en) + ' · ' : ''}${esc(r.zh)}</p></div>${woFitTag(cost, bal)}</div>
-    <p class="small">≈ ${fmtN(r.kcal)} kcal each · ${r.min} min</p><button class="link small wo-open" type="button" data-act="wo-open" data-id="${r.id}" aria-expanded="${op}">${op ? 'Close the recipe' : 'Open the recipe'}</button>`;
-  if (op) h += woRecipeBody(r);
-  if (busy) h += `<p class="small muted">On your cooking list ✓</p>`;
-  else if (fit || op) h += `<button class="btn small${fit ? '' : ' ghost'}" type="button" data-act="wo-cook" data-id="${r.id}"${fit ? '' : ' disabled'}>${fit ? `Let's cook this together · uses ${fmtN(cost)}` : `Save ${fmtN(cost - bal)} more kcal first`}</button>`;
-  return h + `</div>`;
+function woRecipeCard(r, fromBook){
+  const cost = r.kcal * 2, bal = woBal(), fit = cost <= bal, busy = woBusy(r.id);
+  return `<div class="wo-card" id="wo-r-${r.id}"><div class="row between wo-top"><div><p class="wo-tl">${r.o === 'tw' ? '🇹🇼' : '🇵🇱'} ${esc(r.pl || r.en)}</p><p class="small muted">${r.pl ? esc(r.en) + ' · ' : ''}${esc(r.zh)}</p></div>${woFitTag(cost, bal)}</div>
+    <p class="small">≈ ${fmtN(r.kcal)} kcal each · ${r.min} min</p>${woRecipeBody(r)}
+    ${busy ? '<p class="small muted">On your cooking list ✓</p>' : fromBook ? `<button class="btn small${fit ? '' : ' ghost'}" type="button" data-act="wo-cook" data-id="${r.id}"${fit ? '' : ' disabled'}>${fit ? `Cook it again together · uses ${fmtN(cost)}` : `Save ${fmtN(cost - bal)} more kcal first`}</button>` : ''}</div>`;
 }
 const woSing = n => { const m = /^(.*?)((?: \(|, ).*)?$/.exec(n), h = m[1], rest = m[2] || ''; return (/oes$/.test(h) ? h.slice(0, -2) : /[^s]s$/.test(h) ? h.slice(0, -1) : h) + rest; };
 function woRecipeBody(r){
@@ -3916,19 +3945,25 @@ function woRecipeBody(r){
     <p class="lbl">Ingredients</p><ul class="wo-ing">${r.ing.map(([q, u, en, zh]) => `<li><b>${esc(woQty(q * f, u))}</b> ${esc(!u && q > 1 && q * f <= 1 ? woSing(en) : en)} <span class="muted">· ${esc(zh)}</span></li>`).join('')}</ul>
     <p class="lbl">Steps</p>${per === 1 ? '<p class="small muted">Amounts in the steps are for 2. Use about half.</p>' : ''}<ol class="wo-steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${r.tip ? `<p class="small wo-tip">💡 ${esc(r.tip)}</p>` : ''}</div>`;
 }
+const woOrderLinks = () => (ME === 'marta' ? [['Thuisbezorg', 'https://www.thuisbezorg.nl/'], ['Uber Eats', 'https://www.ubereats.com/nl']] : [['foodpanda', 'https://www.foodpanda.com.tw/'], ['Uber Eats', 'https://www.ubereats.com/tw']]).map(([n, u]) => `<a class="link small" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('');
 function woTreatCard(t){
-  const [id, em, en, zh, kc] = t, cost = kc * 2, bal = woBal(), fit = cost <= bal, busy = woBusy(id);
-  const links = ME === 'marta' ? [['Thuisbezorg', 'https://www.thuisbezorg.nl/'], ['Uber Eats', 'https://www.ubereats.com/nl']] : [['foodpanda', 'https://www.foodpanda.com.tw/'], ['Uber Eats', 'https://www.ubereats.com/tw']];
+  const [id, em, en, zh, kc] = t, cost = kc * 2, bal = woBal(), fit = cost <= bal, busy = woBusy(id), wk = woWeekend(woToday());
   return `<div class="wo-card"><div class="row between wo-top"><div><p class="wo-tl">${em} ${esc(en)}</p><p class="small muted">${esc(zh)} · ≈ ${fmtN(kc)} kcal each</p></div>${woFitTag(cost, bal)}</div>
-    <div class="row">${busy ? '<span class="small muted">On your list ✓</span>' : `<button class="btn small${fit ? '' : ' ghost'}" type="button" data-act="wo-cook" data-id="t:${id}"${fit ? '' : ' disabled'}>${fit ? `Treat night together · uses ${fmtN(cost)}` : `Save ${fmtN(cost - bal)} more kcal first`}</button>`}${links.map(([n, u]) => `<a class="link small" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div></div>`;
+    <div class="row">${busy ? '<span class="small muted">On your list ✓</span>' : !wk ? '<span class="small muted">Treats are for weekends.</span>' : `<button class="btn small${fit ? '' : ' ghost'}" type="button" data-act="wo-cook" data-id="t:${id}"${fit ? '' : ' disabled'}>${fit ? `Have it again together · uses ${fmtN(cost)}` : `Save ${fmtN(cost - bal)} more kcal first`}</button>`}${woOrderLinks()}</div></div>`;
 }
 function woCookCard(c){
-  const it = woItem(c), id = esc(c._id), mine = c.by === ME, eat = c.kind === 't' ? 'had it' : 'cooked it';
+  const K = UI.wo, it = woItem(c), id = esc(c._id), mine = c.by === ME, eat = c.kind === 't' ? 'had it' : 'cooked it', tier = woTierOf(c.kind || 'r', c.rid);
+  if (c.drawn && !mine && !woFlipped(c._id)) return `<div class="wo-card wo-back"><p class="wo-tl">🎴 ${esc(nameOf(c.by))} drew a ${esc(tier.en.toLowerCase())} dish for you two</p><p class="small muted">${tier.em} ${fmtN(c.cost)} kcal set aside. What is it?</p><button class="btn small" type="button" data-act="wo-flip" data-id="${id}">✨ Flip the card</button></div>`;
   let st, act;
   if (c.st === 'in'){ st = 'You are both in 🍳'; act = `<button class="btn small" type="button" data-act="wo-cooked" data-id="${id}">We ${eat} ✓</button><button class="link small" type="button" data-act="wo-cook-del" data-id="${id}">Cancel</button>`; }
   else if (mine){ st = `Waiting for ${nameOf(OTHER)}. No rush.`; act = `<button class="link small" type="button" data-act="wo-cook-del" data-id="${id}">Cancel</button>`; }
-  else { st = `${nameOf(c.by)} would like this`; act = `<button class="btn small" type="button" data-act="wo-cook-in" data-id="${id}">I'm in 🍳</button><button class="link small" type="button" data-act="wo-cook-del" data-id="${id}">Another time</button>`; }
-  return `<div class="wo-card"><p class="wo-tl">${it.flag} ${esc(it.name)}</p><p class="small muted">${esc(st)} · ${fmtN(c.cost)} kcal set aside</p>${c.kind === 'r' ? `<button class="link small" type="button" data-act="wo-see" data-id="${esc(c.rid)}">See the recipe</button>` : ''}<div class="row">${act}</div></div>`;
+  else { st = `${nameOf(c.by)} ${c.drawn ? 'drew this' : 'would like this'}`; act = `<button class="btn small" type="button" data-act="wo-cook-in" data-id="${id}">I'm in 🍳</button><button class="link small" type="button" data-act="wo-cook-del" data-id="${id}">Another time</button>`; }
+  const r = c.kind !== 't' && woRecipe(c.rid), op = !!K.open[c._id], anim = K.flipAt && K.flipId === c._id && Date.now() - K.flipAt < 1200;
+  const front = `<div class="wo-card${anim ? ' wo-front' : ''}"><p class="wo-tl">${it.flag} ${esc(it.name)}</p>${it.sub ? `<p class="small muted">${r && r.pl ? esc(r.en) + ' · ' : ''}${esc(it.sub)}</p>` : ''}
+    <p class="small">${esc(st)} · ${fmtN(c.cost)} kcal set aside${r ? ` · ${r.min} min` : ''}</p>
+    ${r ? `<button class="link small wo-open" type="button" data-act="wo-open" data-id="${id}" aria-expanded="${op}">${op ? 'Close the recipe' : 'Open the recipe'}</button>${op ? woRecipeBody(r) : ''}` : `<div class="row">${woOrderLinks()}</div>`}
+    <div class="row">${act}</div></div>`;
+  return anim ? `<div class="wo-flip"><div class="wo-card wo-back wo-out" aria-hidden="true"><p class="wo-tl">🎴</p></div>${front}</div>` : front;
 }
 /* --- actions --- */
 const WO_IDS = ['wo-min', 'wo-day', 'wo-note', 'wo-kcal', 'wo-oname', 'wo-kg'];
@@ -3976,16 +4011,32 @@ ACT['wo-log-save'] = () => {
   });
 };
 ACT['wo-log-del'] = b => removeDoc('wlog', b.dataset.id).then(() => { toast('Removed.'); renderSheet(); });
-ACT['wo-filter'] = b => { UI.wo.filter = b.dataset.v; renderSheet(); };
 ACT['wo-open'] = b => { const o = UI.wo.open; o[b.dataset.id] = !o[b.dataset.id]; renderSheet(); };
 ACT['wo-per'] = b => { UI.wo.per = +b.dataset.v; renderSheet(); };
-ACT['wo-see'] = b => { const K = UI.wo, id = b.dataset.id; K.tab = 'cook'; K.filter = 'all'; K.open[id] = true; renderSheet(); setTimeout(() => { const el = document.getElementById('wo-r-' + id); if (el) el.scrollIntoView({block:'start', behavior:'smooth'}); }, 60); };
 ACT['wo-cook'] = b => {
   const raw = b.dataset.id, kind = raw.startsWith('t:') ? 't' : 'r', id = kind === 't' ? raw.slice(2) : raw;
   const kc = kind === 't' ? (woTreat(id) || [])[4] : (woRecipe(id) || {}).kcal; if (!kc) return;
+  if (kind === 't' && !woWeekend(woToday())) return toast('Treats are for weekends.');
   const cost = kc * 2; if (cost > woBal()) return toast('Not enough in the jar yet.'); if (woBusy(id)) return;
-  put('wcook', rid('wc_'), {by:ME, kind, rid:id, cost, st:'plan', at:now()}).then(ok => { if (ok){ toast(`${fmtN(cost)} kcal set aside 🍳 ${nameOf(OTHER)} can say “I'm in”.`); renderSheet(); } });
+  put('wcook', rid('wc_'), {by:ME, kind, rid:id, cost, st:'plan', at:now()}).then(ok => { if (ok){ UI.wo.bk = null; toast(`${fmtN(cost)} kcal set aside 🍳 ${nameOf(OTHER)} can say “I'm in”.`); renderSheet(); } });
 };
+ACT['wo-draw'] = b => {
+  const t = WO_TIERS.find(x => x.id === b.dataset.v); if (!t) return;
+  if (t.id === 'treat' && !woWeekend(woToday())) return toast('Treat night is for weekends.');
+  const bal = woBal(), book = woBook(), fit = t.items().filter(x => x.kc * 2 <= bal && !woBusy(x.id));
+  if (!fit.length) return toast('Not enough in the jar yet.');
+  const fresh = fit.filter(x => !book.has(x.kind + ':' + x.id)), pool = fresh.length ? fresh : fit, pick = pool[Math.floor(Math.random() * pool.length)];
+  const K = UI.wo, id = rid('wc_'), cost = pick.kc * 2;
+  woSetFlipped(id); K.flipId = id; K.flipAt = Date.now(); K.bk = null;
+  put('wcook', id, {by:ME, kind:pick.kind, rid:pick.id, cost, st:'plan', drawn:true, tier:t.id, at:now()}).then(ok => {
+    if (!ok) return;
+    if (!woBook().has(pick.kind + ':' + pick.id) || !Object.values(S.wbook || {}).some(x => x.rid === pick.id && (x.kind || 'r') === pick.kind)) put('wbook', `${pick.kind}_${pick.id}`, {kind:pick.kind, rid:pick.id, by:ME, at:now()});
+    K.flipAt = Date.now(); toast(`${fresh.length ? 'New in our recipe book! 📖 ' : ''}${fmtN(cost)} kcal set aside.`); renderSheet();
+    setTimeout(() => { const el = document.querySelector('.wo-flip'); if (el) el.scrollIntoView({block:'center', behavior:'smooth'}); }, 60);
+  });
+};
+ACT['wo-flip'] = b => { const K = UI.wo; woSetFlipped(b.dataset.id); K.flipId = b.dataset.id; K.flipAt = Date.now(); renderSheet(); };
+ACT['wo-bk'] = b => { const K = UI.wo; K.bk = K.bk === b.dataset.v ? null : b.dataset.v; renderSheet(); };
 ACT['wo-cook-in'] = b => { const c = S.wcook[b.dataset.id]; if (!c) return; put('wcook', c._id, Object.assign({}, c, {st:'in', inBy:ME, inAt:now()})).then(ok => { if (ok){ toast("You're in 🍳 Pick a time on the Travel Desk if you like."); renderSheet(); } }); };
 ACT['wo-cooked'] = b => { const c = S.wcook[b.dataset.id]; if (!c) return; put('wcook', c._id, Object.assign({}, c, {st:'done', doneBy:ME, doneAt:now()})).then(ok => { if (ok){ toast('Into our kitchen book 📖 Smacznego! 慢慢吃!'); renderSheet(); } }); };
 ACT['wo-cook-del'] = b => removeDoc('wcook', b.dataset.id).then(() => { toast('The kcal went back into the jar.'); renderSheet(); });
