@@ -670,7 +670,7 @@ const DECK = [
   {id:'c07',tier:3,type:'open',q:'The first hour in January',qs:{marta:'When Jill lands in the Netherlands, what would make the first hour easy and not awkward?',jill:'When you land in the Netherlands, what would make the first hour easy and not awkward?'}},
   {id:'c08',tier:3,type:'open',q:'What makes a trip with someone comfortable for you? Time alone, a loose plan, how you share money, or something else?'},
   {id:'c09',tier:3,type:'open',q:'What we carry from home',qs:{marta:'Poland was gone from the map for 123 years, but the language survived. Living abroad, what part of being Polish is most important to you?',jill:"Taiwan's history is complicated too. What part of being Taiwanese is most important to you?"}},
-  {id:'c10',tier:3,type:'open',q:'What comes next',qs:{marta:'Data analysis or engineering: how will you know you chose well?',jill:'Your master\'s results come soon. Whatever happens, what do you hope for next?'}},
+  {id:'c10n',tier:3,type:'open',q:"When two people have different needs in a relationship, how do you decide whether to compromise or accept that you're incompatible?"},
   {id:'c11',tier:3,type:'open',q:'Taiwan first or Japan first? Describe a trip you want us to take one day.'},
   {id:'c12',tier:3,type:'open',q:"What's a small promise you'd like us to keep?"}
 ];
@@ -807,7 +807,8 @@ function watchPriv(){
 /* ================= derived ================= */
 let dataVer = 0; const MEMO = {};
 function memo(key, fn){ const m = MEMO[key]; if (m && m.v === dataVer) return m.r; const r = fn(); MEMO[key] = {v:dataVer, r}; return r; }
-function cardList(){ return memo('cards', () => DECK.concat(Object.values(S.cards).filter(c => c && c.q).map(c => Object.assign({}, c, {id:c._id, custom:true, tier:clamp(+c.tier || 1, 1, 3), type:c.type === 'choice' && Array.isArray(c.opts) ? 'choice' : 'open'})))); }
+const qKey = q => String(q || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function cardList(){ return memo('cards', () => DECK.filter(d => !(d.id === 'c10n' && Object.values(S.cards).some(c => c && qKey(c.q) === qKey(d.q)))).concat(Object.values(S.cards).filter(c => c && c.q).map(c => Object.assign({}, c, {id:c._id, custom:true, tier:clamp(+c.tier || 1, 1, 3), type:c.type === 'choice' && Array.isArray(c.opts) ? 'choice' : 'open'})))); }
 function cardById(id){ return cardList().find(c => c.id === id); }
 function ans(cid, p){ return S.answers[cid + '__' + p]; }
 function opened(c){ return !!(ans(c.id, 'jill') && ans(c.id, 'marta')); }
@@ -2155,7 +2156,7 @@ function seededPick(arr, n, seed){ const r = srand(strHash(seed)); const a = arr
 function cardPreview(c){
   const theirs = ans(c.id, OTHER), mine = ans(c.id, ME);
   const st = theirs && !mine ? `<span class="st">${esc(nameOf(OTHER))} answered · open it any time</span>` : mine && !theirs ? `<span class="st">Sealed · opens when you both answered</span>` : '';
-  return `<button type="button" class="paper" style="--tier:${TIERS[c.tier].color}" data-act="opencard" data-id="${esc(c.id)}"><span class="meta"><span>${TYPE_LABEL[c.type]}</span><span>${c.custom ? 'From ' + esc(nameOf(c.by)) : TIERS[c.tier].name}</span></span><span class="q">${esc(cq(c, ME))}</span>${st}</button>`;
+  return `<button type="button" class="paper" style="--tier:${TIERS[c.tier].color}" data-act="opencard" data-id="${esc(c.id)}"><span class="meta"><span>${TYPE_LABEL[c.type]}</span><span>${c.custom ? (now() - (c.at || 0) < 14 * D1 ? '✍️ New · ' : '') + 'From ' + esc(nameOf(c.by)) : TIERS[c.tier].name}</span></span><span class="q">${esc(cq(c, ME))}</span>${st}</button>`;
 }
 function renderBooks(){
   const B = UI.books;
@@ -2169,7 +2170,9 @@ function renderBooks(){
   const tabs = [['pick','Pick a card',0],['turn',on + ' answered',turn.length],['sealed','Sealed',sealed.length],['shelf','Our shelf',shelf.length],['write','Write a card',0]];
   let h = `<div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" role="tab" class="tab${B.tab === k ? ' on' : ''}" aria-selected="${B.tab === k}" data-act="btab" data-v="${k}">${l}${n ? ` <span class="count">${n}</span>` : ''}</button>`).join('')}</div>`;
   if (B.tab === 'pick'){
-    const list = B.showAll ? fresh : seededPick(fresh, 3, dayKey() + ':' + B.shuffle + ':' + ME);
+    // cards either of you wrote in the last two weeks always sit on top, so a new card is easy to find
+    const pinned = fresh.filter(c => c.custom && now() - (c.at || 0) < 14 * D1).sort((a, b) => (b.at || 0) - (a.at || 0));
+    const list = B.showAll ? fresh : pinned.concat(seededPick(fresh.filter(c => !pinned.includes(c)), 3, dayKey() + ':' + B.shuffle + ':' + ME));
     h += list.length ? `<div class="cardlist">${list.map(cardPreview).join('')}</div><div class="row between"><button class="btn ghost small" type="button" data-act="shuffle">New cards</button>${fresh.length > 3 ? `<button class="link" type="button" data-act="showall">${B.showAll ? 'Show three' : 'Show all ' + fresh.length}</button>` : ''}</div>` : `<p class="muted">You opened every card at this level. Write your own card, or go deeper below.</p>`;
     h += depthHTML(tier);
   } else if (B.tab === 'turn'){
@@ -2223,7 +2226,7 @@ function answerBody(c, x, p){
 function renderCardView(c){
   const mine = ans(c.id, ME), theirs = ans(c.id, OTHER), on = esc(nameOf(OTHER)), B = UI.books;
   let h = `<button class="link" type="button" data-act="card-back">← Back to the cards</button>`;
-  h += `<div class="paper" style="--tier:${TIERS[c.tier].color}"><div class="meta"><span>${TYPE_LABEL[c.type]}</span><span>${c.custom ? 'From ' + esc(nameOf(c.by)) : TIERS[c.tier].name}</span></div><p class="q">${esc(cq(c, ME))}</p>${c.type === 'guess' ? `<p class="paper-hint">Answer for yourself. Then guess ${on}'s answer.</p>` : ''}${c.qs ? `<p class="paper-hint">${on} sees this version: “${esc(c.qs[OTHER])}”</p>` : ''}</div>`;
+  h += `<div class="paper" style="--tier:${TIERS[c.tier].color}"><div class="meta"><span>${TYPE_LABEL[c.type]}</span><span>${c.custom ? (now() - (c.at || 0) < 14 * D1 ? '✍️ New · ' : '') + 'From ' + esc(nameOf(c.by)) : TIERS[c.tier].name}</span></div><p class="q">${esc(cq(c, ME))}</p>${c.type === 'guess' ? `<p class="paper-hint">Answer for yourself. Then guess ${on}'s answer.</p>` : ''}${c.qs ? `<p class="paper-hint">${on} sees this version: “${esc(c.qs[OTHER])}”</p>` : ''}</div>`;
   if (mine && theirs){
     h += `<div class="reveal">${['jill', 'marta'].map(p => `<div class="col who-${p}"><p class="who">${esc(nameOf(p))}${p === ME ? ' (you)' : ''}</p>${c.qs ? `<p class="guessline" style="margin:0 0 6px">${esc(c.qs[p])}</p>` : ''}${answerBody(c, ans(c.id, p), p)}</div>`).join('')}</div>`;
     const mr = S.reacts[c.id + '__' + ME], tr = S.reacts[c.id + '__' + OTHER];
@@ -2270,7 +2273,7 @@ ACT.wsave = () => {
   const B = UI.books, card = {by:ME, q, type:B.wtype, tier:Math.min(B.wtier, openTier()), at:now()};
   if (B.wtype === 'choice'){ const o1 = val('w-o1').trim(), o2 = val('w-o2').trim(); if (!o1 || !o2) return toast('Add both options.'); card.opts = [o1, o2]; }
   clearDR('w-q', 'w-o1', 'w-o2');
-  put('cards', rid('c_'), card).then(ok => ok && toast(`Added. ${nameOf(OTHER)} will see it in the bookshop.`));
+  put('cards', rid('c_'), card).then(ok => { if (!ok) return; B.tab = 'pick'; B.showAll = false; toast(`Added ✍️ It's at the top of “Pick a card” for both of you.`); renderSheet(); });
 };
 ACT.wdel = b => removeDoc('cards', b.dataset.id);
 
