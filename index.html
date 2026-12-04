@@ -550,7 +550,7 @@ ol.depth li b{font-size:19px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
-<canvas id="world" aria-label="A night-time canal street with a bench, two houses, a bookshop, a lantern bridge, a travel desk and a café. Use the left and right arrow keys to walk and E to go in."></canvas>
+<canvas id="world" aria-label="A canal street with a bench, two houses, a bookshop, a lantern bridge, a travel desk and a café. Use the left and right arrow keys to walk and E to go in."></canvas>
 
 <header class="hud">
   <div class="brand"><span class="word">Dobranocka</span><span class="clocks" id="clocks"></span></div>
@@ -892,6 +892,22 @@ const LOOK = {
 const cv = $('#world'), ctx = cv.getContext('2d');
 const off = document.createElement('canvas');
 let dpr = 1, VW = 0, VH = 0, offRes = 1, staticDirty = true, cam = 0, lastSig = '';
+let daylight = false, lightMinute = -1, lightViewer = '';
+function streetIsDaytime(ms, viewer){
+  const hour = tzParts(ms, P[viewer].tz).h;
+  return hour >= 6 && hour < 17;
+}
+function updateStreetLight(){
+  const ms = now(), minute = Math.floor(ms / 60000), viewer = ME || 'jill';
+  if (minute === lightMinute && viewer === lightViewer) return;
+  lightMinute = minute;
+  lightViewer = viewer;
+  const next = streetIsDaytime(ms, viewer);
+  if (next !== daylight){
+    daylight = next;
+    staticDirty = true;
+  }
+}
 const view = {scale:1, oy:0, visW:0};
 const player = {x:470, tx:null, face:1, phase:0, moving:false, auto:null};
 const keys = {left:false, right:false};
@@ -949,14 +965,14 @@ function gablePath(c, type, x, w, top, gh){
 const GH = {step:72, bell:66, neck:68, spout:58, cornice:16};
 
 function windowAt(c, x, y, w, h, lit, trim, arch){
-  if (lit){
+  if (lit && !daylight){
     c.save(); c.shadowColor = 'rgba(255,184,100,.75)'; c.shadowBlur = 16;
     const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffe2a2'); g.addColorStop(1, '#f2a85a');
     c.fillStyle = g; if (arch){ c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); c.closePath(); c.fill(); } else c.fillRect(x, y, w, h);
     c.restore();
     REFL.push({x:x + w / 2, w:w * 0.8});
   } else {
-    c.fillStyle = '#1c2140'; if (arch){ c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); c.closePath(); c.fill(); } else c.fillRect(x, y, w, h);
+    c.fillStyle = daylight ? '#4c7382' : '#1c2140'; if (arch){ c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); c.closePath(); c.fill(); } else c.fillRect(x, y, w, h);
     c.fillStyle = 'rgba(160,180,255,.08)'; c.fillRect(x + 2, y + 2, w * 0.35, h * 0.4);
   }
   c.strokeStyle = trim; c.lineWidth = 1.6; c.globalAlpha = .85;
@@ -975,7 +991,7 @@ function drawHouse(c, hs){
   c.fillStyle = hs.wall; c.fill();
   c.save(); c.clip();
   if (hs.brick){ c.strokeStyle = 'rgba(0,0,0,.1)'; c.lineWidth = 1; for (let y = BASE; y > top - gh; y -= 6){ c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.stroke(); } }
-  c.fillStyle = 'rgba(10,14,42,.34)'; c.fillRect(x - 6, top - gh - 4, w + 12, h + gh + 8);
+  c.fillStyle = daylight ? 'rgba(255,221,168,.24)' : 'rgba(10,14,42,.34)'; c.fillRect(x - 6, top - gh - 4, w + 12, h + gh + 8);
   const sg = c.createLinearGradient(x, 0, x + w, 0); sg.addColorStop(0, 'rgba(0,0,0,.2)'); sg.addColorStop(.12, 'rgba(0,0,0,0)'); sg.addColorStop(.85, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.3)');
   c.fillStyle = sg; c.fillRect(x - 6, top - gh - 4, w + 12, h + gh + 8);
   c.restore();
@@ -1133,7 +1149,7 @@ function drawBridge(c){
     const by = BASE + 1 - bump(px);
     c.strokeStyle = '#121119'; c.lineWidth = 4; c.beginPath(); c.moveTo(px, by); c.lineTo(px, 252); c.stroke();
     c.lineWidth = 2; c.beginPath(); c.moveTo(px - 7, by - 3); c.lineTo(px + 7, by - 3); c.stroke();
-    c.save(); c.shadowColor = 'rgba(255,190,110,.95)'; c.shadowBlur = 24; c.fillStyle = '#ffd38a'; rr(c, px - 6, 232, 12, 16, 3); c.fill(); c.restore();
+    c.save(); c.shadowColor = 'rgba(255,190,110,.95)'; c.shadowBlur = daylight ? 0 : 24; c.fillStyle = daylight ? '#c1d0cf' : '#ffd38a'; rr(c, px - 6, 232, 12, 16, 3); c.fill(); c.restore();
     c.fillStyle = '#121119'; c.beginPath(); c.moveTo(px - 9, 233); c.lineTo(px, 224); c.lineTo(px + 9, 233); c.closePath(); c.fill(); c.fillRect(px - 7, 247, 14, 3);
     REFL.push({x:px, w:10});
   });
@@ -1152,8 +1168,9 @@ function drawStreet(c){
 function lampPost(c, px){
   c.strokeStyle = '#121119'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(px, 476); c.lineTo(px, 322); c.stroke();
   c.lineWidth = 2; c.beginPath(); c.moveTo(px - 6, 470); c.lineTo(px + 6, 470); c.stroke();
-  c.save(); c.shadowColor = 'rgba(255,190,110,.95)'; c.shadowBlur = 26; c.fillStyle = '#ffd38a'; rr(c, px - 6, 302, 12, 16, 3); c.fill(); c.restore();
+  c.save(); c.shadowColor = 'rgba(255,190,110,.95)'; c.shadowBlur = daylight ? 0 : 26; c.fillStyle = daylight ? '#c1d0cf' : '#ffd38a'; rr(c, px - 6, 302, 12, 16, 3); c.fill(); c.restore();
   c.fillStyle = '#121119'; c.beginPath(); c.moveTo(px - 9, 303); c.lineTo(px, 294); c.lineTo(px + 9, 303); c.closePath(); c.fill(); c.fillRect(px - 7, 317, 14, 3);
+  if (daylight) return;
   const g = c.createRadialGradient(px, 312, 4, px, 400, 120); g.addColorStop(0, 'rgba(255,200,120,.16)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(px - 8, 318); c.lineTo(px - 70, 474); c.lineTo(px + 70, 474); c.lineTo(px + 8, 318); c.closePath(); c.fill();
   REFL.push({x:px, w:10});
 }
@@ -1238,9 +1255,40 @@ function renderStatic(){
   drawStreet(c); drawBridge(c);
   drawBollards(c); lampPost(c, 1475); drawBike(c, 506); drawBike(c, 1906);
   if (unlocked(15)) drawBike(c, 1146 + 300);
+  if (daylight){
+    c.save();
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = 'rgba(255,237,199,.17)';
+    c.fillRect(0, 0, W, H);
+    c.restore();
+  }
   staticDirty = false;
 }
+function drawDaySky(c){
+  const sky = c.createLinearGradient(0, 0, 0, VH);
+  sky.addColorStop(0, '#76b8eb');
+  sky.addColorStop(.65, '#c7e6f6');
+  sky.addColorStop(1, '#fff1ce');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, VW, VH);
+  const sunX = VW * .77, sunY = Math.max(103, view.oy * .5 + 30);
+  const halo = c.createRadialGradient(sunX, sunY, 16, sunX, sunY, 85);
+  halo.addColorStop(0, 'rgba(255,246,185,.75)');
+  halo.addColorStop(1, 'rgba(255,246,185,0)');
+  c.fillStyle = halo;
+  c.fillRect(sunX - 85, sunY - 85, 170, 170);
+  c.fillStyle = '#fff7ce';
+  ell(c, sunX, sunY, 24, 24); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.7)';
+  for (const [x, y, size] of [[.18, .23, 1], [.48, .16, .72], [.88, .34, .8]]){
+    const cx = x * VW, cy = Math.max(46, y * VH);
+    ell(c, cx, cy, 47 * size, 9 * size); c.fill();
+    ell(c, cx - 13 * size, cy - 7 * size, 23 * size, 12 * size); c.fill();
+    ell(c, cx + 12 * size, cy - 9 * size, 21 * size, 14 * size); c.fill();
+  }
+}
 function drawSky(c, t){
+  if (daylight){ drawDaySky(c); return; }
   const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#0a0f25'); g.addColorStop(.55, '#1b2350'); g.addColorStop(.85, '#34305f'); g.addColorStop(1, '#4f3858');
   c.fillStyle = g; c.fillRect(0, 0, VW, VH);
   const skyH = view.oy + H * view.scale * 0.5, span = VW * 1.3;
@@ -1256,13 +1304,13 @@ function drawSky(c, t){
 function drawFar(c, t){
   const x0 = cam * 0.4 - 80, x1 = cam * 0.4 + view.visW + 80, base = 396;
   // church spire
-  const sp = 420; c.fillStyle = '#171c40'; c.fillRect(sp - 16, base - 170, 32, 170); c.beginPath(); c.moveTo(sp - 18, base - 170); c.lineTo(sp, base - 250); c.lineTo(sp + 18, base - 170); c.closePath(); c.fill(); c.fillStyle = 'rgba(240,190,110,.55)'; c.beginPath(); c.arc(sp, base - 140, 7, 0, 7); c.fill();
+  const sp = 420; c.fillStyle = daylight ? '#7d9ba8' : '#171c40'; c.fillRect(sp - 16, base - 170, 32, 170); c.beginPath(); c.moveTo(sp - 18, base - 170); c.lineTo(sp, base - 250); c.lineTo(sp + 18, base - 170); c.closePath(); c.fill(); c.fillStyle = daylight ? '#aec4ce' : 'rgba(240,190,110,.55)'; c.beginPath(); c.arc(sp, base - 140, 7, 0, 7); c.fill();
   for (let i = Math.floor(x0 / 58); i * 58 < x1; i++){
     const x = i * 58, w = 46 + hash(i) * 20, h = 70 + hash(i + 99) * 90;
-    c.fillStyle = '#1a1f45'; c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - h);
+    c.fillStyle = daylight ? '#92acb8' : '#1a1f45'; c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - h);
     if (hash(i + 7) > .5) c.lineTo(x + w / 2, base - h - 22); else { c.lineTo(x + w * .3, base - h); c.lineTo(x + w * .3, base - h - 14); c.lineTo(x + w * .7, base - h - 14); c.lineTo(x + w * .7, base - h); }
     c.lineTo(x + w, base - h); c.lineTo(x + w, base); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(240,170,90,.5)'; for (let k = 0; k < 4; k++){ if (hash(i * 7 + k) > .62) c.fillRect(x + 8 + (k % 3) * 12, base - h + 16 + Math.floor(k / 2) * 22, 5, 7); }
+    c.fillStyle = daylight ? '#b9cdd4' : 'rgba(240,170,90,.5)'; for (let k = 0; k < 4; k++){ if (hash(i * 7 + k) > .62) c.fillRect(x + 8 + (k % 3) * 12, base - h + 16 + Math.floor(k / 2) * 22, 5, 7); }
   }
   // windmill
   const wx = 900, wy = base; const on = unlocked(30);
@@ -1276,10 +1324,11 @@ function drawFar(c, t){
 }
 function drawWater(c, t){
   const below = (VH - view.oy) / view.scale - 486 + 4;
-  const g = c.createLinearGradient(0, 486, 0, 486 + below); g.addColorStop(0, '#17204a'); g.addColorStop(1, '#070b1c');
+  const g = c.createLinearGradient(0, 486, 0, 486 + below); g.addColorStop(0, daylight ? '#76b5c5' : '#17204a'); g.addColorStop(1, daylight ? '#418798' : '#070b1c');
   c.fillStyle = g; c.fillRect(cam - 20, 486, view.visW + 40, below);
-  c.strokeStyle = 'rgba(170,190,255,.08)'; c.lineWidth = 1;
+  c.strokeStyle = daylight ? 'rgba(230,249,255,.38)' : 'rgba(170,190,255,.08)'; c.lineWidth = 1;
   for (let k = 0; k < 9; k++){ const y = 496 + k * 13; c.beginPath(); for (let x = Math.floor(cam / 40) * 40 - 40; x < cam + view.visW + 40; x += 40){ const o = reduceMotion ? 0 : Math.sin(t * .8 + x * .05 + k) * 2.5; const L = 14 + ((x / 40 + k) % 3) * 5; c.moveTo(x + o + (k % 2) * 18, y); c.lineTo(x + o + L + (k % 2) * 18, y); } c.stroke(); }
+  if (daylight) return;
   for (const r of REFL){ if (r.x < cam - 40 || r.x > cam + view.visW + 40) continue;
     for (let k = 0; k < 7; k++){ const y = 490 + k * 9, o = reduceMotion ? 0 : Math.sin(t * 1.6 + k * .9 + r.x * .03) * 2.6, ww = r.w * (1 - k * .08); c.globalAlpha = .26 * (1 - k / 7); c.fillStyle = '#ffbf6e'; c.fillRect(r.x + o - ww / 2, y, ww, 3); } }
   c.globalAlpha = 1;
@@ -1671,6 +1720,7 @@ function update(dt){
 }
 function frame(ts){
   const t = ts / 1000, dt = Math.min(.05, (ts - lastT) / 1000 || 0); lastT = ts;
+  updateStreetLight();
   update(dt);
   const sig = [Math.min(lanternCount(), 30) >= 3, unlocked(6), unlocked(10), unlocked(15), unlocked(21), unlocked(30), signOf('jill'), signOf('marta'), FRIDAY_ON].join('|');
   if (t - friCheckT > 30 || friCheckT < 0){ friCheckT = t; FRIDAY_ON = fridayOpen('jill') || fridayOpen('marta'); }
@@ -1698,7 +1748,10 @@ function frame(ts){
   drawChar(c, me, player.x, feetY(player.x), player.face, player.phase, player.moving, t, ME ? 'You' : nameOf(me), dir * push * .55);
   if (ME){ statusBubble(c, player.x, feetY(player.x), me, dir * push); musicBubble(c, player.x, feetY(player.x), me, dir * push); }
   c.restore();
-  const vg = c.createRadialGradient(VW / 2, VH * .55, Math.min(VW, VH) * .35, VW / 2, VH * .55, Math.max(VW, VH) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.35)'); c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
+  if (!daylight){
+    const vg = c.createRadialGradient(VW / 2, VH * .55, Math.min(VW, VH) * .35, VW / 2, VH * .55, Math.max(VW, VH) * .8);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,10,.35)'); c.fillStyle = vg; c.fillRect(0, 0, VW, VH);
+  }
   nyOverlay(c);
   positionPrompt();
   requestAnimationFrame(frame);
