@@ -1111,12 +1111,12 @@ function drawSideCanal(c){
   c.save(); c.beginPath(); c.rect(858, 0, 364, 486); c.clip();
   for (let i = 0; i < 9; i++){
     const hx = 852 + i * 42, hh = 52 + hash(i + 40) * 46, hw = 40;
-    c.fillStyle = ['#2a2d55','#30305a','#262a50'][i % 3]; c.beginPath(); c.moveTo(hx, 406); c.lineTo(hx, 406 - hh); if (hash(i) > .5) c.lineTo(hx + hw / 2, 406 - hh - 16); else { c.lineTo(hx + hw * .3, 406 - hh); c.lineTo(hx + hw * .3, 406 - hh - 10); c.lineTo(hx + hw * .7, 406 - hh - 10); c.lineTo(hx + hw * .7, 406 - hh); } c.lineTo(hx + hw, 406 - hh); c.lineTo(hx + hw, 406); c.closePath(); c.fill();
-    for (let k = 0; k < 4; k++){ if (hash(i * 9 + k) > .45){ c.fillStyle = 'rgba(245,175,95,.75)'; c.fillRect(hx + 6 + (k % 2) * 18, 406 - hh + 10 + Math.floor(k / 2) * 18, 7, 9); } }
+    c.fillStyle = daylight ? ['#8fa4b4','#9aaebb','#86a0b0'][i % 3] : ['#2a2d55','#30305a','#262a50'][i % 3]; c.beginPath(); c.moveTo(hx, 406); c.lineTo(hx, 406 - hh); if (hash(i) > .5) c.lineTo(hx + hw / 2, 406 - hh - 16); else { c.lineTo(hx + hw * .3, 406 - hh); c.lineTo(hx + hw * .3, 406 - hh - 10); c.lineTo(hx + hw * .7, 406 - hh - 10); c.lineTo(hx + hw * .7, 406 - hh); } c.lineTo(hx + hw, 406 - hh); c.lineTo(hx + hw, 406); c.closePath(); c.fill();
+    for (let k = 0; k < 4; k++){ if (hash(i * 9 + k) > .45){ c.fillStyle = daylight ? '#c3d6dc' : 'rgba(245,175,95,.75)'; c.fillRect(hx + 6 + (k % 2) * 18, 406 - hh + 10 + Math.floor(k / 2) * 18, 7, 9); } }
   }
-  c.fillStyle = '#34314c'; c.fillRect(850, 404, 380, 6);
-  const g = c.createLinearGradient(0, 410, 0, 486); g.addColorStop(0, '#1d2552'); g.addColorStop(1, '#121a3a'); c.fillStyle = g; c.fillRect(850, 410, 380, 76);
-  for (let i = 0; i < 16; i++){ c.fillStyle = 'rgba(245,175,95,.18)'; c.fillRect(862 + hash(i + 77) * 350, 414 + hash(i + 88) * 60, 10, 2); }
+  c.fillStyle = daylight ? '#7b8a96' : '#34314c'; c.fillRect(850, 404, 380, 6);
+  const g = c.createLinearGradient(0, 410, 0, 486); g.addColorStop(0, daylight ? '#7fbccb' : '#1d2552'); g.addColorStop(1, daylight ? '#4f93a4' : '#121a3a'); c.fillStyle = g; c.fillRect(850, 410, 380, 76);
+  for (let i = 0; i < 16; i++){ c.fillStyle = daylight ? 'rgba(235,250,255,.35)' : 'rgba(245,175,95,.18)'; c.fillRect(862 + hash(i + 77) * 350, 414 + hash(i + 88) * 60, 10, 2); }
   c.restore();
 }
 function drawBridge(c){
@@ -1133,7 +1133,7 @@ function drawBridge(c){
   c.strokeStyle = 'rgba(160,150,200,.25)'; c.lineWidth = 1; c.stroke();
   // arch interior shading
   c.save(); c.beginPath(); c.ellipse(1040, 486, 108, 37, 0, Math.PI, Math.PI * 2); c.closePath(); c.clip();
-  const ig = c.createRadialGradient(1040, 486, 10, 1040, 486, 110); ig.addColorStop(0, 'rgba(8,10,26,.2)'); ig.addColorStop(1, 'rgba(4,5,16,.85)'); c.fillStyle = ig; c.fillRect(930, 440, 220, 50); c.restore();
+  const ig = c.createRadialGradient(1040, 486, 10, 1040, 486, 110); ig.addColorStop(0, daylight ? 'rgba(20,60,72,.08)' : 'rgba(8,10,26,.2)'); ig.addColorStop(1, daylight ? 'rgba(20,52,64,.5)' : 'rgba(4,5,16,.85)'); c.fillStyle = ig; c.fillRect(930, 440, 220, 50); c.restore();
   // face with arch cut
   c.beginPath(); c.moveTo(858, 474);
   for (let x = 858; x <= 1222; x += 4) c.lineTo(x, 474 - bump(x));
@@ -1314,11 +1314,13 @@ function drawFar(c, t){
   }
   // windmill
   const wx = 900, wy = base; const on = unlocked(30);
-  c.fillStyle = '#161b3e'; c.beginPath(); c.moveTo(wx - 18, wy); c.lineTo(wx - 10, wy - 120); c.lineTo(wx + 10, wy - 120); c.lineTo(wx + 18, wy); c.closePath(); c.fill();
+  const millC = daylight ? '#7f93a3' : '#161b3e';
+  c.fillStyle = millC; c.beginPath(); c.moveTo(wx - 18, wy); c.lineTo(wx - 10, wy - 120); c.lineTo(wx + 10, wy - 120); c.lineTo(wx + 18, wy); c.closePath(); c.fill();
   c.beginPath(); c.arc(wx, wy - 120, 12, Math.PI, 0); c.fill();
-  if (on){ c.fillStyle = 'rgba(255,200,120,.8)'; c.fillRect(wx - 3, wy - 70, 6, 9); c.fillRect(wx - 3, wy - 40, 6, 9); }
+  if (on && !daylight){ c.fillStyle = 'rgba(255,200,120,.8)'; c.fillRect(wx - 3, wy - 70, 6, 9); c.fillRect(wx - 3, wy - 40, 6, 9); }
+  else if (daylight){ c.fillStyle = '#c3d6dc'; c.fillRect(wx - 3, wy - 70, 6, 9); c.fillRect(wx - 3, wy - 40, 6, 9); }
   const ang = on && !reduceMotion ? t * 0.5 : 0.4;
-  c.save(); c.translate(wx, wy - 118); c.rotate(ang); c.strokeStyle = '#161b3e'; c.fillStyle = on ? 'rgba(255,214,150,.35)' : 'rgba(40,46,90,.6)';
+  c.save(); c.translate(wx, wy - 118); c.rotate(ang); c.strokeStyle = millC; c.fillStyle = daylight ? 'rgba(246,242,232,.85)' : on ? 'rgba(255,214,150,.35)' : 'rgba(40,46,90,.6)';
   for (let k = 0; k < 4; k++){ c.rotate(Math.PI / 2); c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -66); c.stroke(); c.fillRect(1, -64, 11, 50); c.lineWidth = .8; c.strokeRect(1, -64, 11, 50); }
   c.restore();
 }
@@ -1338,9 +1340,9 @@ function drawHouseboat(c, t){
   c.fillStyle = '#21392f'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 160, y); c.lineTo(x + 150, y + 16); c.lineTo(x + 10, y + 16); c.closePath(); c.fill();
   c.fillStyle = '#e6dcc5'; c.fillRect(x, y, 160, 2);
   c.fillStyle = '#6e4f37'; c.fillRect(x + 20, y - 26, 110, 26); c.fillStyle = '#4c3626'; c.fillRect(x + 16, y - 29, 118, 4);
-  for (let k = 0; k < 4; k++){ c.save(); c.shadowColor = 'rgba(255,184,100,.8)'; c.shadowBlur = 10; c.fillStyle = '#f6c27a'; c.fillRect(x + 28 + k * 26, y - 20, 14, 12); c.restore(); }
+  for (let k = 0; k < 4; k++){ c.save(); c.shadowColor = 'rgba(255,184,100,.8)'; c.shadowBlur = daylight ? 0 : 10; c.fillStyle = daylight ? '#cfe0e3' : '#f6c27a'; c.fillRect(x + 28 + k * 26, y - 20, 14, 12); c.restore(); }
   c.fillStyle = '#3f6b4f'; [[x + 30, y - 33], [x + 60, y - 34], [x + 110, y - 33]].forEach(([a, bb]) => { c.beginPath(); c.arc(a, bb, 6, 0, 7); c.fill(); });
-  c.fillStyle = 'rgba(255,190,110,.12)'; c.fillRect(x + 28, y + 18, 100, 3);
+  if (!daylight){ c.fillStyle = 'rgba(255,190,110,.12)'; c.fillRect(x + 28, y + 18, 100, 3); }
 }
 function lanternShape(c, x, y, lit, t, idx){
   c.strokeStyle = 'rgba(30,28,40,.9)'; c.lineWidth = .8; c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x, y); c.stroke();
@@ -1352,7 +1354,7 @@ function lanternShape(c, x, y, lit, t, idx){
     c.fillStyle = idx % 3 === 2 ? '#ff9c6e' : '#ffcb74'; ell(c, x, y + 5, 4.2, 5.4); c.fill();
     c.fillStyle = 'rgba(255,255,230,.7)'; ell(c, x - 1.2, y + 3.6, 1.2, 2); c.fill();
   } else {
-    c.fillStyle = 'rgba(52,48,76,.95)'; ell(c, x, y + 5, 4.2, 5.4); c.fill(); c.strokeStyle = 'rgba(210,200,230,.28)'; c.lineWidth = .8; c.stroke();
+    c.fillStyle = daylight ? 'rgba(238,228,210,.95)' : 'rgba(52,48,76,.95)'; ell(c, x, y + 5, 4.2, 5.4); c.fill(); c.strokeStyle = daylight ? 'rgba(120,100,80,.45)' : 'rgba(210,200,230,.28)'; c.lineWidth = .8; c.stroke();
   }
   c.fillStyle = '#1b1925'; c.fillRect(x - 2.5, y, 5, 1.4); c.fillRect(x - 2.5, y + 9.8, 5, 1.4);
 }
@@ -3278,12 +3280,43 @@ function mediaHTML(s){
   return `<a class="k-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🔗</span><span><b>${esc(hostOf(link) || 'Open the link')}</b><small>Opens in a new tab</small></span></a>`;
 }
 /* --- speak a word aloud (built into the browser) --- */
+/* Pick a natural-sounding voice. Without this, some browsers grab a robotic
+   or novelty voice (Eddy, Grandpa, Zarvox, Whisper...) that sounds creepy. */
+const VOICE_BAD = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+const VOICE_GOOD = /premium|enhanced|natural|neural|siri|google|online/i;
+const VOICE_FAV = {
+  en: /\b(Daniel|Serena|Kate|Martha|Arthur|Oliver|Stephanie|Samantha|Ava|Karen|Libby|Sonia|Ryan)\b/i,
+  pl: /\b(Zosia|Ewa|Paulina|Marek|Agnieszka)\b/i,
+  zh: /\b(Mei-?Jia|Meijia|HsiaoChen|HsiaoYu|YunJhe|Yating|Hanhan|Zhiwei|Tingting)\b|美佳|國語|臺灣|台灣/i
+};
+let VOICE_PICK = {};
+if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => { VOICE_PICK = {}; });
+function pickVoice(lang){
+  if (lang in VOICE_PICK) return VOICE_PICK[lang];
+  const voices = speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const want = lang.toLowerCase(), base = want.split('-')[0];
+  let best = null, bestScore = 0;
+  for (const v of voices){
+    const vl = String(v.lang || '').replace('_', '-').toLowerCase();
+    if (vl.split('-')[0] !== base || VOICE_BAD.test(v.name)) continue;
+    let s = vl === want ? 50 : 20;
+    if (VOICE_GOOD.test(v.name)) s += 30;
+    if (VOICE_FAV[base] && VOICE_FAV[base].test(v.name)) s += 25;
+    if (v.localService) s += 5;
+    if (v.default) s += 3;
+    if (s > bestScore){ best = v; bestScore = s; }
+  }
+  return (VOICE_PICK[lang] = best);
+}
 function sayIt(text, lang){
   try {
     if (!window.speechSynthesis) return toast('This browser cannot read aloud.');
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text).slice(0, 1000));
-    u.lang = lang || (/[㐀-鿿]/.test(text) ? 'zh-TW' : 'en-GB'); u.rate = .9;
+    u.lang = lang || (/[㐀-鿿]/.test(text) ? 'zh-TW' : 'en-GB'); u.rate = .9; u.pitch = 1;
+    const v = pickVoice(u.lang);
+    if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch(e){}
 }
