@@ -770,7 +770,7 @@ function storeSet(path, obj){ if (Store.mode === 'demo') return Demo.set(path, o
 function storeDel(path){ if (Store.mode === 'demo') return Demo.del(path); if (isLocalPriv(path)) return LocalPriv.del(path); if (Store.mode === 'sup') return chain(path, () => Sup.del(path)); return chain(path, () => Store.db.doc(path).delete()); }
 function storeWatch(col, cb){ if (Store.mode === 'demo') return Demo.watch(col, cb); if (Store.mode === 'sup') return col === Store.privCol ? LocalPriv.watch(col, cb) : Sup.watch(col, cb); return cloudWatch(col, cb); }
 const Sup = {
-  sb:null, room:null, ch:null, ls:{}, pending:{},
+  sb:null, room:null, ch:null, live:false, ls:{}, pending:{},
   async fetch(col){ const r = await this.sb.rpc('ah_list', {p_room:this.room, p_col:col}); if (r.error) throw r.error; return (r.data || []).map(x => Object.assign({}, x.data || {}, {_id:x.id})); },
   watch(col, cb){ (this.ls[col] = this.ls[col] || []).push(cb); this.refetch(col); return () => { this.ls[col] = (this.ls[col] || []).filter(f => f !== cb); }; },
   async refetch(col){ if (this.pending[col]) return; try { const list = await this.fetch(col); if (this.pending[col]) return; (this.ls[col] || []).forEach(f => f(list)); } catch(e){ console.warn('fetch', col, e); fireTrouble(); } },
@@ -1753,10 +1753,60 @@ function update(dt){
   if (view.visW >= W) cam = -(view.visW - W) / 2;
   else { const target = clamp(player.x - (focusW / 2) / s, 0, W - view.visW); cam += (target - cam) * Math.min(1, dt * 6); }
 }
+/* ---------- live walking: when both of you are on the street, you see each other move ----------
+   Positions go over the street's own Supabase Realtime channel (never into the database):
+   about 8 times a second while walking, every 2 s while standing. After 6 s without news the
+   other one is shown resting at home again. A "recharging" door sign sends and shows nothing.
+   In the demo, two tabs of the same browser talk through a BroadcastChannel instead. */
+const LIVE = {fresh:6000, fast:125, idle:2000};
+const peer = {x:0, rx:0, v:0, face:1, moving:false, phase:0, at:0};
+let liveBC = null, liveLast = 0, liveSent = null;
+function liveSendRaw(msg){
+  try {
+    if (Store.mode === 'sup' && Sup.ch && Sup.live) Sup.ch.send({type:'broadcast', event:'pos', payload:msg});
+    else if (Store.mode === 'demo' && liveBC) liveBC.postMessage(msg);
+  } catch(e){}
+}
+function liveTick(ts){
+  if (!ME || document.visibilityState !== 'visible' || signOf(ME) === 'recharging') return;
+  if (!((Store.mode === 'sup' && Sup.live) || (Store.mode === 'demo' && liveBC))) return;
+  const m = {p:ME, x:Math.round(player.x), v:Math.round(player.vx), f:player.face, m:player.moving ? 1 : 0};
+  const changed = !liveSent || m.x !== liveSent.x || m.f !== liveSent.f || m.m !== liveSent.m;
+  const gap = ts - liveLast;
+  if ((changed && gap >= LIVE.fast) || gap >= LIVE.idle){ liveSendRaw(m); liveSent = m; liveLast = ts; }
+}
+function liveRecv(m){
+  if (!m || !ME || m.p !== OTHER) return;
+  if (m.bye){ peer.at = 0; return; }
+  const x = Number(m.x); if (!Number.isFinite(x)) return;
+  const wasLive = peerLive();
+  peer.x = clamp(x, 30, W - 30); peer.v = clamp(Number(m.v) || 0, -WALK.speed, WALK.speed);
+  peer.face = m.f < 0 ? -1 : 1; peer.moving = !!m.m;
+  if (!wasLive) peer.rx = peer.x;
+  peer.at = performance.now();
+}
+function peerLive(){ return !!peer.at && performance.now() - peer.at < LIVE.fresh; }
+function peerStep(dt){
+  if (!peerLive()) return;
+  // Glide toward the last known spot, a little ahead while they walk, so 8 updates a second look smooth.
+  const ahead = Math.min(.2, (performance.now() - peer.at) / 1000);
+  const target = clamp(peer.x + (peer.moving ? peer.v * ahead : 0), 30, W - 30), step = target - peer.rx;
+  peer.rx += step * Math.min(1, dt * 12);
+  const sp = peer.moving ? Math.abs(peer.v) / WALK.speed : Math.min(1, Math.abs(step) * 12 / WALK.speed);
+  peer.phase += dt * 11 * sp;
+}
+function liveBye(){ if (ME){ liveSendRaw({p:ME, bye:1}); } liveSent = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') liveBye(); else liveLast = 0; });
+window.addEventListener('pagehide', liveBye);
+try {
+  if ('BroadcastChannel' in window){ liveBC = new BroadcastChannel('dobranocka-demo-live'); liveBC.onmessage = e => { if (Store.mode === 'demo') liveRecv(e.data); }; }
+} catch(e){ liveBC = null; }
 function frame(ts){
   const t = ts / 1000, dt = Math.min(.05, (ts - lastT) / 1000 || 0); lastT = ts;
   updateStreetLight();
   update(dt);
+  liveTick(ts);
+  peerStep(dt);
   const sig = [Math.min(lanternCount(), 30) >= 3, unlocked(6), unlocked(10), unlocked(15), unlocked(21), unlocked(30), signOf('jill'), signOf('marta'), FRIDAY_ON].join('|');
   if (t - friCheckT > 30 || friCheckT < 0){ friCheckT = t; FRIDAY_ON = fridayOpen('jill') || fridayOpen('marta'); }
   if (sig !== lastSig){ lastSig = sig; staticDirty = true; }
@@ -1778,8 +1828,10 @@ function frame(ts){
   const me = ME || 'jill';
   const o = other(me);
   const oVisible = signOf(o) !== 'recharging', homeX = placeById(o + 'Home').x + (o === 'jill' ? 36 : -36);
-  const dist = Math.abs(player.x - homeX), dir = player.x >= homeX ? 1 : -1, push = oVisible ? clamp((130 - dist) / 130, 0, 1) * 80 : 0;
-  if (oVisible){ drawChar(c, o, homeX, feetY(homeX), o === 'jill' ? 1 : -1, 0, false, t + 1.3, nameOf(o), -dir * push * .55); statusBubble(c, homeX, feetY(homeX), o, -dir * push); musicBubble(c, homeX, feetY(homeX), o, -dir * push); }
+  const oLive = oVisible && !!ME && peerLive(), ox = oLive ? peer.rx : homeX;
+  const oMoving = oLive && (peer.moving || Math.abs(peer.x - peer.rx) > 2);
+  const dist = Math.abs(player.x - ox), dir = player.x >= ox ? 1 : -1, push = oVisible ? clamp((130 - dist) / 130, 0, 1) * 80 : 0;
+  if (oVisible){ drawChar(c, o, ox, feetY(ox), oLive ? peer.face : (o === 'jill' ? 1 : -1), oLive ? peer.phase : 0, oMoving, t + 1.3, nameOf(o), -dir * push * .55); statusBubble(c, ox, feetY(ox), o, -dir * push); musicBubble(c, ox, feetY(ox), o, -dir * push); }
   drawChar(c, me, player.x, feetY(player.x), player.face, player.phase, player.moving, t, ME ? 'You' : nameOf(me), dir * push * .55);
   if (ME){ statusBubble(c, player.x, feetY(player.x), me, dir * push); musicBubble(c, player.x, feetY(player.x), me, dir * push); }
   c.restore();
@@ -4256,7 +4308,7 @@ function supConnect(cfg, room){
   try {
     Sup.sb = lib.createClient(cfg.u, cfg.k, {auth:{persistSession:false, autoRefreshToken:false, detectSessionInUrl:false}});
     Sup.room = room;
-    try { Sup.ch = Sup.sb.channel('ah-' + room, {config:{broadcast:{self:false}}}); Sup.ch.on('broadcast', {event:'chg'}, m => { const c = m && m.payload && m.payload.col; if (c && COLS.includes(c)) Sup.refetch(c); }); Sup.ch.subscribe(); } catch(e){ console.warn('realtime', e); }
+    try { Sup.ch = Sup.sb.channel('ah-' + room, {config:{broadcast:{self:false}}}); Sup.ch.on('broadcast', {event:'chg'}, m => { const c = m && m.payload && m.payload.col; if (c && COLS.includes(c)) Sup.refetch(c); }); Sup.ch.on('broadcast', {event:'pos'}, m => liveRecv(m && m.payload)); Sup.ch.subscribe(st => { Sup.live = st === 'SUBSCRIBED'; if (Sup.live) liveLast = 0; }); } catch(e){ console.warn('realtime', e); }
     Store.mode = 'sup'; Store.room = room; Store.cfg = {u:cfg.u, k:cfg.k}; Store.privCol = 'priv-local';
     LocalPriv = makeLocal('after-hours-priv-' + room, null); LocalPriv.load();
     return true;
