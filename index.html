@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Dobranocka</title>
+<meta name="theme-color" content="#121830">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dobranocka">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -22,7 +31,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--ink);color:var(--moon);font-family:var(--body);font-size:15px;line-height:1.5;overflow:hidden;-webkit-font-smoothing:antialiased}
-canvas#world{position:fixed;inset:0;display:block;touch-action:manipulation;cursor:pointer}
+canvas#world{position:fixed;inset:0;display:block;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 [hidden]{display:none !important}
@@ -909,7 +918,7 @@ function updateStreetLight(){
   }
 }
 const view = {scale:1, oy:0, visW:0};
-const player = {x:470, tx:null, face:1, phase:0, moving:false, auto:null};
+const player = {x:470, tx:null, vx:0, face:1, phase:0, moving:false, auto:null};
 const keys = {left:false, right:false};
 const REFL = [];
 const STARS = Array.from({length:150}, (_, i) => ({x:hash(i), y:hash(i + 500) * 0.95, r:hash(i + 900) < .85 ? 1.2 : 2, a:.35 + hash(i + 1300) * .55, sp:.6 + hash(i + 1700) * 1.8, ph:hash(i + 2100) * 6}));
@@ -1709,13 +1718,37 @@ function head(c, L, who, t, W){
 let lastT = 0, promptPlace = null;
 function nearPlace(){ let best = null, bd = 74; for (const p of PLACES){ const d = Math.abs(player.x - p.x); if (d < bd){ bd = d; best = p; } } return best; }
 function feetY(x){ return G - bump(x); }
+/* Walking: hold a finger (or the mouse button) left or right of your character and drag to steer.
+   Speed eases in and out instead of jumping, and the step animation follows the real speed. */
+const WALK = {speed:200, accel:1300, decel:1800, dead:22, ramp:110};
+const hold = {id:null, x:0, sx:0, t:0, moved:false, hit:null, wx:0, wy:0};
 function update(dt){
-  let dir = 0;
+  let want = 0;
   const free = !UI.place && $('#overlay').hidden;
-  if (free){ if (keys.left) dir -= 1; if (keys.right) dir += 1; }
-  if (dir){ player.tx = null; player.auto = null; }
-  else if (player.tx != null){ const d = player.tx - player.x; if (Math.abs(d) < 4){ player.x = player.tx; player.tx = null; if (player.auto){ const a = player.auto; player.auto = null; openPlace(a); } } else dir = Math.sign(d); }
-  if (dir){ player.x = clamp(player.x + dir * 200 * dt, 30, W - 30); player.face = dir; player.phase += dt * 11; player.moving = true; } else player.moving = false;
+  if (!free) hold.id = null;
+  if (free){ if (keys.left) want -= 1; if (keys.right) want += 1; }
+  if (free && !want && hold.id !== null){
+    const d = hold.x - (player.x - cam) * view.scale, a = Math.abs(d);
+    if (a > WALK.dead) want = Math.sign(d) * Math.min(1, .45 + (a - WALK.dead) / WALK.ramp);
+  }
+  if (want){ player.tx = null; player.auto = null; }
+  else if (player.tx != null){
+    const d = player.tx - player.x;
+    if (Math.abs(d) < 3){ player.x = player.tx; player.tx = null; player.vx = 0; if (player.auto){ const a = player.auto; player.auto = null; openPlace(a); } }
+    else want = Math.sign(d) * Math.min(1, Math.max(.3, Math.abs(d) / 60));
+  }
+  const goal = want * WALK.speed, diff = goal - player.vx;
+  const speeding = Math.abs(goal) > Math.abs(player.vx) && (player.vx === 0 || Math.sign(goal) === Math.sign(player.vx));
+  player.vx += Math.sign(diff) * Math.min(Math.abs(diff), (speeding ? WALK.accel : WALK.decel) * dt);
+  if (player.vx){
+    const nx = clamp(player.x + player.vx * dt, 30, W - 30);
+    if (nx === player.x) player.vx = 0;
+    player.x = nx;
+  }
+  if (want) player.face = Math.sign(want); else if (player.vx) player.face = Math.sign(player.vx);
+  const sp = Math.abs(player.vx) / WALK.speed;
+  player.phase += dt * 11 * sp;
+  player.moving = sp > .04;
   const s = view.scale, focusW = (UI.place && VW > 760) ? VW - 500 : VW;
   if (view.visW >= W) cam = -(view.visW - W) / 2;
   else { const target = clamp(player.x - (focusW / 2) / s, 0, W - view.visW); cam += (target - cam) * Math.min(1, dt * 6); }
@@ -1778,12 +1811,32 @@ function goTo(id){
   player.tx = p.x; player.auto = id;
 }
 cv.addEventListener('pointerdown', e => {
-  if (!$('#overlay').hidden || !ME) return;
+  if (!$('#overlay').hidden || !ME || hold.id !== null) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
   const wx = cam + e.clientX / view.scale, wy = (e.clientY - view.oy) / view.scale;
-  const hit = PLACES.find(p => wx >= p.x0 && wx <= p.x1 && wy >= p.top && wy <= 476);
-  if (hit){ goTo(hit.id); return; }
-  if (wy > 280 && wy < 560){ player.tx = clamp(wx, 30, W - 30); player.auto = null; }
+  Object.assign(hold, {id:e.pointerId, x:e.clientX, sx:e.clientX, t:performance.now(), moved:false, wx, wy,
+    hit:PLACES.find(p => wx >= p.x0 && wx <= p.x1 && wy >= p.top && wy <= 476) || null});
+  player.tx = null; player.auto = null;
+  try { cv.setPointerCapture(e.pointerId); } catch(err){}
 });
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== hold.id) return;
+  hold.x = e.clientX;
+  if (Math.abs(hold.x - hold.sx) > 10) hold.moved = true;
+});
+function endHold(e, tap){
+  if (e.pointerId !== hold.id) return;
+  const quick = tap && !hold.moved && performance.now() - hold.t < 260;
+  hold.id = null;
+  if (!quick || !$('#overlay').hidden || !ME) return;
+  // A short tap still works as before: a building opens it, the street walks there.
+  if (hold.hit){ goTo(hold.hit.id); return; }
+  if (hold.wy > 280 && hold.wy < 560){ player.tx = clamp(hold.wx, 30, W - 30); player.auto = null; }
+}
+cv.addEventListener('pointerup', e => endHold(e, true));
+cv.addEventListener('pointercancel', e => endHold(e, false));
+cv.addEventListener('lostpointercapture', e => endHold(e, false));
+cv.addEventListener('contextmenu', e => e.preventDefault());
 function typing(e){ const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable); }
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ if (UI.place) closeSheet(); return; }
@@ -1793,7 +1846,7 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && !UI.place && $('#overlay').hidden && ME && document.activeElement === document.body){ const p = nearPlace(); if (p){ e.preventDefault(); openPlace(p.id); } }
 });
 window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false; if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false; });
-window.addEventListener('blur', () => { keys.left = keys.right = false; });
+window.addEventListener('blur', () => { keys.left = keys.right = false; hold.id = null; });
 $('#prompt').addEventListener('click', () => { if (promptPlace) openPlace(promptPlace); });
 
 /* ================= UI ================= */
@@ -1914,6 +1967,7 @@ function openPlace(id){
   if (id === ME + 'Home' && UI.place !== id){ const td = todayOf(ME); UI.today.pick = td ? td.key : null; DR['today-note'] = td ? (td.note || '') : ''; }
   if ((id === 'jillHome' || id === 'martaHome') && UI.place !== id){ UI.home.edit = null; UI.home.formKind = null; UI.home.editId = null; UI.home.confirmDel = null; UI.home.photo = {}; UI.home.photoRemoved = false; }
   UI.place = id;
+  if (window.dnEnsureGuard) window.dnEnsureGuard();
   const h = HEAD[id]();
   $('#sheetKicker').textContent = h.k; $('#sheetTitle').textContent = h.t; $('#sheetSub').textContent = h.s; $('#sheetSub').hidden = !h.s;
   $('#sheet').hidden = false; $('#prompt').hidden = true; document.body.classList.add('sheet-open');
@@ -4263,6 +4317,43 @@ function start(data){
 }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start);
 else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
+/* ================= phone back button / gesture ================= */
+/* Back closes the open place or note instead of leaving the app. On the street, the first back
+   shows a toast and the second one (within 2 s) leaves. One guard entry sits on top of history. */
+(function backNav(){
+  let armed = 0;
+  try { history.replaceState(Object.assign({}, history.state, {dnBase:1}), ''); history.pushState({dnGuard:1}, ''); } catch(e){ return; }
+  window.addEventListener('popstate', () => {
+    const ov = $('#overlay');
+    if (!ov.hidden){
+      const close = $('#pcClose', ov) || $('#introClose', ov);
+      if (close){ close.click(); history.pushState({dnGuard:1}, ''); return; }
+    } else if (UI.place){ closeSheet(); history.pushState({dnGuard:1}, ''); return; }
+    // On the street: leave the guard off for 2 s, so a second back leaves the app the normal way.
+    if (armed) return;
+    toast('Press back again to leave the street.');
+    armed = setTimeout(() => { armed = 0; try { history.pushState({dnGuard:1}, ''); } catch(e){} }, 2000);
+  });
+  // Opening a place inside that 2 s window puts the guard back at once.
+  window.dnEnsureGuard = () => { if (!armed) return; clearTimeout(armed); armed = 0; try { history.pushState({dnGuard:1}, ''); } catch(e){} };
+})();
+
+/* ================= installable app (PWA) ================= */
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e)); });
+}
+/* One-time hint for touch screens: walking is now hold-and-drag. */
+(function walkHint(){
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  let seen = false; try { seen = localStorage.getItem('dn-walk-hint') === '1'; } catch(e){}
+  if (seen) return;
+  const show = () => {
+    if (!ME || UI.place || !$('#overlay').hidden){ setTimeout(show, 1500); return; }
+    toast('Hold your finger left or right of you to walk. Drag to steer.');
+    try { localStorage.setItem('dn-walk-hint', '1'); } catch(e){}
+  };
+  setTimeout(show, 2500);
+})();
 })();
 </script>
 </body>
