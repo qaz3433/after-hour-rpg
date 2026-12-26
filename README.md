@@ -73,6 +73,16 @@ cooperative, not anti-cheat. See docs/REBUILD_PLAN.md for the security boundary.
 HTTPS is required for encrypted online movement (Web Crypto); local exploration
 works without a backend. The Supabase SDK is imported from esm.sh.
 
+## Seeing each other walk
+
+When both of you have the street open, each of you sees the other walk live.
+Positions travel over the street's existing Supabase Realtime channel (event
+`pos`), about 8 times a second while walking and every 2 s while standing; they
+are never written to the database. After 6 s without an update (app closed or in
+the background) the other character goes back to resting at home. A
+"recharging" door sign sends and shows no position. In the demo, two tabs of the
+same browser see each other through a BroadcastChannel.
+
 ## Install as an app (PWA)
 
 `manifest.webmanifest`, `sw.js` and `icons/` make the site installable: on Android
