@@ -8,7 +8,10 @@ Production: https://jillmartagame.netlify.app/
 
 - **WASD / arrows:** walk. **E / Space:** talk or inspect a clue.
 - **B:** bag. **J:** case file. **Escape:** close a dialogue or activity.
-- Phones: hold the directional buttons and use **Talk**.
+- Phones: **hold your finger** left or right of your character to walk, drag to
+  steer, let go to stop. A quick tap on a building still walks there and opens it.
+- Phone back button / gesture closes the open place; on the street, press back
+  twice to leave.
 - **Show me the way** draws a temporary trail toward the next chapter NPC.
 - In same-device mode, **Switch** changes the active detective. The other rests
   at their last position. In online mode each browser controls its assigned role.
@@ -69,6 +72,15 @@ contains no case answers, notes, coins, vouchers or join codes. The game remains
 cooperative, not anti-cheat. See docs/REBUILD_PLAN.md for the security boundary.
 HTTPS is required for encrypted online movement (Web Crypto); local exploration
 works without a backend. The Supabase SDK is imported from esm.sh.
+
+## Install as an app (PWA)
+
+`manifest.webmanifest`, `sw.js` and `icons/` make the site installable: on Android
+Chrome use **Install app** / **Add to Home screen**, on iPhone Safari use
+**Share → Add to Home Screen**. The service worker only caches this site's own
+files (pages network-first, so a new deploy shows up immediately); Supabase,
+Spotify, fonts and CDN requests are never intercepted. Bump `VERSION` in `sw.js`
+when its precache list changes.
 
 ## Develop and deploy
 
